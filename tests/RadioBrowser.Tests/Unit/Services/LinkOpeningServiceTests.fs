@@ -2,6 +2,7 @@ namespace RadioBrowser.Tests.Unit.Services
 
 open Xunit
 open Moq
+open System
 open Microsoft.Extensions.Logging
 open RadioBrowser
 open RadioBrowser.LinkOpeningService
@@ -67,6 +68,30 @@ module LinkOpeningServiceTests =
             new LinkOpeningService(mockLogger.Object, mockProcessLauncher.Object)
 
         service.OpenUrl url
+
+        let warningLogged =
+            mockLogger.Invocations
+            |> Seq.exists (fun invocation ->
+                invocation.Method.Name = "Log"
+                && unbox<LogLevel> invocation.Arguments.[0] = LogLevel.Warning)
+
+        Assert.False warningLogged
+
+    [<Fact>]
+    let ``LinkOpeningService should accept valid local path`` () =
+        let path =
+            if OperatingSystem.IsWindows() then
+                @"C:\Users\user\AppData\Local\RadioBrowser\history.htm"
+            else
+                "/home/user/.local/share/RadioBrowser/history.htm"
+
+        let mockLogger = TestFixtures.createMockLoggerWithVerify<LinkOpeningService> ()
+        let mockProcessLauncher = MockServices.createMockProcessLauncher ()
+
+        let service: RadioBrowser.Interfaces.ILinkOpeningService =
+            new LinkOpeningService(mockLogger.Object, mockProcessLauncher.Object)
+
+        service.OpenUrl path
 
         let warningLogged =
             mockLogger.Invocations
