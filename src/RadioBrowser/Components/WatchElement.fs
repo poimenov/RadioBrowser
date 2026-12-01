@@ -31,6 +31,10 @@ let loadingState (localizer: IStringLocalizer<SharedResources>) =
 let getParameters (offset: int, settings: AppSettings) =
     GetStationParameters(offset, settings.LimitCount, settings.HideBroken)
 
+let isStationNameSearchEnabled (value: string) =
+    let trimmed = value.Trim()
+    trimmed.Length > 2 && trimmed.Length < 36
+
 type AppCallbacks(store: IShareStore, stationsService: IStationsService, window: Photino.NET.PhotinoWindow) =
     let nextLoad (stations: IEnumerable<Station>) =
         async {

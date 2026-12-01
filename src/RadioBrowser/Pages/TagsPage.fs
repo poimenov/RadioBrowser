@@ -7,6 +7,43 @@ open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
+let arrangeTags (tags: NameAndCountProvider.NameAndCount array) =
+    let indexed = tags |> Array.mapi (fun index tag -> index, tag)
+
+    let odds =
+        indexed
+        |> Array.filter (fun (index, _) -> index % 2 = 1)
+        |> Array.map snd
+        |> Array.rev
+
+    let evens =
+        indexed
+        |> Array.filter (fun (index, _) -> index % 2 = 0)
+        |> Array.map snd
+
+    Array.append odds evens
+
+let filterTags (searchString: string) (tags: NameAndCountProvider.NameAndCount array) =
+    if String.IsNullOrWhiteSpace searchString then
+        arrangeTags tags
+    else
+        tags
+        |> Array.filter (fun tag -> tag.Name.ToLower().Contains(searchString.ToLower()))
+        |> arrangeTags
+
+let calculateFontSize (minCount: int) (maxCount: int) (count: int) =
+    let minSize = 10.0
+    let maxSize = 64.0
+
+    if minCount = maxCount then
+        minSize
+    else
+        minSize + (maxSize - minSize) * float (count - minCount) / float (maxCount - minCount)
+
+let invertColor (r, g, b) = 255 - r, 255 - g, 255 - b
+
+let colorToRGBString (r, g, b) = $"rgb({r},{g},{b})"
+
 let tagsPage =
     html.inject
         (fun
@@ -38,47 +75,13 @@ let tagsPage =
                         }
                     | EndOfList tags
                     | Loaded tags ->
-                        let arrangeTags (arr: NameAndCountProvider.NameAndCount[]) =
-                            let ind = arr |> Array.mapi (fun i t -> (i, t))
-
-                            let odds =
-                                ind
-                                |> Array.filter (fun (i, _) -> i % 2 = 1)
-                                |> Array.map (fun (_, t) -> t)
-                                |> Array.rev
-
-                            let ev =
-                                ind |> Array.filter (fun (i, _) -> i % 2 = 0) |> Array.map (fun (_, t) -> t)
-
-                            Array.append odds ev
-
-                        let filteredTags =
-                            if String.IsNullOrWhiteSpace searchString then
-                                arrangeTags tags
-                            else
-                                tags
-                                |> Array.filter (fun t -> t.Name.ToLower().Contains(searchString.ToLower()))
-                                |> arrangeTags
+                        let filteredTags = filterTags searchString tags
 
                         let getColor () =
                             let r = Random().Next(150, 255)
                             let g = Random().Next(150, 255)
                             let b = Random().Next(150, 255)
                             r, g, b
-
-                        let invertColor (rgb: int * int * int) =
-                            rgb |> fun (r, g, b) -> 255 - r, 255 - g, 255 - b
-
-                        let colorToRGBString (rgb: int * int * int) =
-                            rgb |> fun (r, g, b) -> $"rgb({r},{g},{b})"
-
-
-                        let calculateFontSize (minCount: int) (maxCount: int) (count: int) =
-                            let minSize = 10.0
-                            let maxSize = 64.0
-
-                            minSize
-                            + (maxSize - minSize) * float (count - minCount) / float (maxCount - minCount)
 
                         if tags.Length = 0 then
                             div {

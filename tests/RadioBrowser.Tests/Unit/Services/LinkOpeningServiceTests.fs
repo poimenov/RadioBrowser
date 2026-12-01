@@ -78,6 +78,54 @@ module LinkOpeningServiceTests =
         Assert.False warningLogged
 
     [<Fact>]
+    let ``LinkOpeningService launches a valid HTTPS URL with shell execution`` () =
+        let url = "https://example.com/stations?q=rock%20pop"
+        let logger = TestFixtures.createMockLoggerWithVerify<LinkOpeningService> ()
+        let launcher = MockServices.createMockProcessLauncher ()
+        let service = LinkOpeningService(logger.Object, launcher.Object) :> RadioBrowser.Interfaces.ILinkOpeningService
+
+        service.OpenUrl url
+
+        let starts = launcher.Invocations |> Seq.filter (fun invocation -> invocation.Method.Name = "Start") |> Seq.toArray
+        let startInfo = starts.[0].Arguments.[0] :?> System.Diagnostics.ProcessStartInfo
+        Assert.Single starts |> ignore
+        Assert.Equal(url, startInfo.FileName)
+        Assert.True startInfo.UseShellExecute
+
+    [<Fact>]
+    let ``LinkOpeningService does not launch rejected URLs`` () =
+        let logger = TestFixtures.createMockLoggerWithVerify<LinkOpeningService> ()
+        let launcher = MockServices.createMockProcessLauncher ()
+        let service = LinkOpeningService(logger.Object, launcher.Object) :> RadioBrowser.Interfaces.ILinkOpeningService
+
+        service.OpenUrl "javascript:alert(1)"
+
+        launcher.Invocations
+        |> Seq.exists (fun invocation -> invocation.Method.Name = "Start")
+        |> Assert.False
+
+    [<Fact>]
+    let ``LinkOpeningService logs launch failures without propagating them`` () =
+        let logger = TestFixtures.createMockLoggerWithVerify<LinkOpeningService> ()
+        let launcher = Mock<RadioBrowser.Interfaces.IProcessLauncher>()
+        launcher
+            .Setup(fun p -> p.Start(It.IsAny<System.Diagnostics.ProcessStartInfo>()))
+            .Throws(InvalidOperationException("launch failed"))
+        |> ignore
+
+        let service = LinkOpeningService(logger.Object, launcher.Object) :> RadioBrowser.Interfaces.ILinkOpeningService
+
+        service.OpenUrl "https://example.com"
+
+        let errorLogged =
+            logger.Invocations
+            |> Seq.exists (fun invocation ->
+                invocation.Method.Name = "Log"
+                && unbox<LogLevel> invocation.Arguments.[0] = LogLevel.Error)
+
+        Assert.True errorLogged
+
+    [<Fact>]
     let ``LinkOpeningService should accept valid local path`` () =
         let path =
             if OperatingSystem.IsWindows() then

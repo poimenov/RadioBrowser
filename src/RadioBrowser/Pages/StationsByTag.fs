@@ -7,6 +7,17 @@ open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
+let searchStationsByTag
+    (store: IShareStore, stationsService: IStationsService, name: string option, tag: string, countryCode: string option)
+    =
+    async {
+        store.Stations.Publish(Loading emptyStations)
+        let searchParameters = SearchStationParameters(name, None, countryCode, Some tag, None)
+        store.SearchMode.Publish(Search searchParameters)
+        let parameters = getParameters (0, stationsService.Settings)
+        return! stationsService.SearchStations(searchParameters, parameters)
+    }
+
 let stationsByTag (tag: string) =
     html.inject
         (fun
@@ -14,25 +25,16 @@ let stationsByTag (tag: string) =
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
-            let getStationsByTag (name: string option, tag: string, countryCode: string option) =
-                async {
-                    store.Stations.Publish(Loading emptyStations)
-                    let searchParams = SearchStationParameters(name, None, countryCode, Some tag, None)
-                    store.SearchMode.Publish(Search searchParams)
-                    let parameters = getParameters (0, stationsService.Settings)
-
-                    return!
-                        stationsService.SearchStations(searchParams, parameters)
-                        |> Async.StartAsTask
-                        |> Async.AwaitTask
-                }
-
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
                     store.Stations.Publish(Loading emptyStations)
                     store.HeaderIcon.Publish(Icons.Regular.Size24.Tag())
                     store.HeaderTitle.Publish $"""{localizer["StationsByTag"]}: {tag}"""
-                    let! stationsResult = getStationsByTag (None, tag, None)
+                    let! stationsResult =
+                        searchStationsByTag(store, stationsService, None, tag, None)
+                        |> Async.StartAsTask
+                        |> Async.AwaitTask
+
                     publishStationsResult (store, stationsResult, emptyStations)
                 })
 
@@ -48,7 +50,7 @@ let stationsByTag (tag: string) =
                 let! countrySearchText, setCountrySearchText = countrySearchTextState.WithSetter()
                 let! countriesState = store.Countries
 
-                let getCode (code: Nullable<Country>) =
+                let getCountryCode (code: Nullable<Country>) =
                     if code.HasValue then Some code.Value.Code else None
 
                 let getCountry (item: CountriesProvider.Country) =
@@ -67,10 +69,6 @@ let stationsByTag (tag: string) =
                         |> Array.sortBy (fun country -> -country.Stationcount, country.Name)
                     | _ -> [||]
 
-                let searchEnabled (str: string) =
-                    let s = str.Trim()
-                    s.Length > 2 && s.Length < 36
-
                 let selectCountry (country: Nullable<Country>) =
                     task {
                         setSelectedCountryCode country
@@ -78,10 +76,12 @@ let stationsByTag (tag: string) =
                         setCountrySearchText ""
 
                         let! stationsResult =
-                            if searchEnabled searchString then
-                                getStationsByTag (Some searchString, tag, getCode country)
+                            if isStationNameSearchEnabled searchString then
+                                searchStationsByTag(store, stationsService, Some searchString, tag, getCountryCode country)
                             else
-                                getStationsByTag (None, tag, getCode country)
+                                searchStationsByTag(store, stationsService, None, tag, getCountryCode country)
+                            |> Async.StartAsTask
+                            |> Async.AwaitTask
 
                         publishStationsResult (store, stationsResult, emptyStations)
                     }
@@ -103,10 +103,12 @@ let stationsByTag (tag: string) =
                                 setSearchString s
 
                                 let! stationsResult =
-                                    if searchEnabled s then
-                                        getStationsByTag (Some s, tag, getCode selectedCountryCode)
+                                    if isStationNameSearchEnabled s then
+                                        searchStationsByTag(store, stationsService, Some s, tag, getCountryCode selectedCountryCode)
                                     else
-                                        getStationsByTag (None, tag, getCode selectedCountryCode)
+                                        searchStationsByTag(store, stationsService, None, tag, getCountryCode selectedCountryCode)
+                                    |> Async.StartAsTask
+                                    |> Async.AwaitTask
 
                                 publishStationsResult (store, stationsResult, emptyStations)
                             })

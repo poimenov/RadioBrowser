@@ -7,7 +7,18 @@ open System.Net.NetworkInformation
 open System.Diagnostics
 open Microsoft.Extensions.Logging
 
-type ApiUrlProvider(logger: ILogger<ApiUrlProvider>) =
+type SystemApiHostResolver() =
+    interface IApiHostResolver with
+        member _.GetHostAddresses(host) = Dns.GetHostAddresses host
+
+        member _.Ping(address) =
+            use ping = new Ping()
+            let reply = ping.Send address
+            if isNull reply then None else Some reply.RoundtripTime
+
+        member _.GetHostName(host) = (Dns.GetHostEntry host).HostName
+
+type ApiUrlProvider(logger: ILogger<ApiUrlProvider>, hostResolver: IApiHostResolver) =
     let baseUrl = "all.api.radio-browser.info"
     let fallbackUrl = "de2.api.radio-browser.info"
 
@@ -15,24 +26,22 @@ type ApiUrlProvider(logger: ILogger<ApiUrlProvider>) =
         member _.GetUrl() =
             // Get fastest ip of dns
             try
-                let ips = Dns.GetHostAddresses(baseUrl)
+                let ips = hostResolver.GetHostAddresses baseUrl
                 let mutable lastRoundTripTime = Int64.MaxValue
                 let mutable searchUrl = fallbackUrl // Fallback
 
                 for ipAddress in ips do
-                    use ping = new Ping()
-                    let reply = ping.Send ipAddress
-                    ping.Dispose()
-
-                    if reply <> null && reply.RoundtripTime < lastRoundTripTime then
-                        lastRoundTripTime <- reply.RoundtripTime
+                    match hostResolver.Ping ipAddress with
+                    | Some roundTripTime when roundTripTime < lastRoundTripTime ->
+                        lastRoundTripTime <- roundTripTime
                         searchUrl <- ipAddress.ToString()
+                    | _ -> ()
 
                 // Get clean name
-                let hostEntry = Dns.GetHostEntry searchUrl
+                let hostName = hostResolver.GetHostName searchUrl
 
-                if not (String.IsNullOrEmpty hostEntry.HostName) then
-                    searchUrl <- hostEntry.HostName
+                if not (String.IsNullOrEmpty hostName) then
+                    searchUrl <- hostName
 
                 searchUrl
             with ex ->

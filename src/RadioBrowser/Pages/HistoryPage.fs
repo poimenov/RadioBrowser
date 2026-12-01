@@ -50,8 +50,15 @@ let transformXmlAsync (xmlContent: string) (xsltPath: string) (parameters: Map<s
             return Error ex.Message
     }
 
-let openHistoryAsync
-    (history: HistoryRecord list, parameters: list<string * string>, los: ILinkOpeningService, settings: AppSettings)
+let openHistoryToAsync
+    (
+        history: HistoryRecord list,
+        parameters: list<string * string>,
+        los: ILinkOpeningService,
+        settings: AppSettings,
+        xsltPath: string,
+        filePath: string
+    )
     =
     async {
         try
@@ -66,16 +73,11 @@ let openHistoryAsync
                     .ToString()
 
             let! htmlOutputResult =
-                transformXmlAsync
-                    historyXml
-                    (Path.Combine(AppSettings.WwwRootFolderPath, "history.xslt"))
-                    (Map.ofList parameters)
-
+                transformXmlAsync historyXml xsltPath (Map.ofList parameters)
 
             match htmlOutputResult with
             | Error msg -> return Error msg
             | Ok htmlOutput ->
-                let filePath = Path.Combine(AppSettings.AppDataPath, "history.htm")
                 use streamWriter = new StreamWriter(filePath)
                 do! streamWriter.WriteAsync htmlOutput |> Async.AwaitTask
                 los.OpenUrl filePath
@@ -83,6 +85,18 @@ let openHistoryAsync
         with ex ->
             return Error ex.Message
     }
+
+let openHistoryAsync
+    (history: HistoryRecord list, parameters: list<string * string>, los: ILinkOpeningService, settings: AppSettings)
+    =
+    openHistoryToAsync (
+        history,
+        parameters,
+        los,
+        settings,
+        Path.Combine(AppSettings.WwwRootFolderPath, "history.xslt"),
+        Path.Combine(AppSettings.AppDataPath, "history.htm")
+    )
 
 let historyPage =
     html.inject (fun (store: IShareStore, services: IServices) ->

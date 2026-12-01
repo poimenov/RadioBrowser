@@ -10,8 +10,22 @@
     <Compile Include="Fixtures\MockServices.fs" />
     <Compile Include="Unit\AppSettingsTests.fs" />
     <Compile Include="Unit\AppTests.fs" />
+    <Compile Include="Unit\AppTitleTests.fs" />
+    <Compile Include="Unit\DataAccess\FavoritesDataAccessTests.fs" />
+    <Compile Include="Unit\DataAccess\HistoryDataAccessTests.fs" />
+    <Compile Include="Unit\ComponentRenderingTests.fs" />
+    <Compile Include="Unit\HomePageTests.fs" />
+    <Compile Include="Unit\HistoryPageTests.fs" />
+    <Compile Include="Unit\PageLogicTests.fs" />
+    <Compile Include="Unit\StationsListTests.fs" />
+    <Compile Include="Unit\WatchElementTests.fs" />
     <Compile Include="Unit\Services\LinkOpeningServiceTests.fs" />
     <Compile Include="Unit\Services\ApiUrlProviderTests.fs" />
+    <Compile Include="Unit\Services\HttpHandlerTests.fs" />
+    <Compile Include="Unit\Services\ListsServiceTests.fs" />
+    <Compile Include="Unit\Services\MetadataServiceHttpTests.fs" />
+    <Compile Include="Unit\Services\PluginServiceTests.fs" />
+    <Compile Include="Unit\Services\SongDownloaderPluginTests.fs" />
     <Compile Include="Unit\Services\StationsServiceTests.fs" />
     <Compile Include="Unit\Services\MetadataServiceTests.fs" />
   </ItemGroup>
@@ -32,5 +46,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RadioBrowser\RadioBrowser.fsproj" />
+    <ProjectReference Include="..\..\src\RadioBrowser.Z3FmPlugin\RadioBrowser.Z3FmPlugin.csproj" />
   </ItemGroup>
 </Project>

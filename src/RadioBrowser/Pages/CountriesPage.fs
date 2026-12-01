@@ -8,6 +8,18 @@ open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
+let filterCountries (searchString: string) (countries: CountriesProvider.Country array) =
+    let candidates =
+        if String.IsNullOrWhiteSpace searchString then
+            countries
+        else
+            countries
+            |> Array.filter (fun country -> country.Name.ToLower().Contains(searchString.ToLower()))
+
+    candidates
+    |> Array.distinctBy (fun country -> country.Name)
+    |> Array.sortBy (fun country -> -country.Stationcount, country.Name)
+
 let countriesPage =
     html.inject
         (fun
@@ -40,17 +52,7 @@ let countriesPage =
                         }
                     | EndOfList countries
                     | Loaded countries ->
-                        let candidateCountries =
-                            if String.IsNullOrWhiteSpace searchString then
-                                countries
-                            else
-                                countries
-                                |> Array.filter (fun c -> c.Name.ToLower().Contains(searchString.ToLower()))
-
-                        let filteredCountries =
-                            candidateCountries
-                            |> Array.distinctBy (fun country -> country.Name)
-                            |> Array.sortBy (fun country -> -country.Stationcount, country.Name)
+                        let filteredCountries = filterCountries searchString countries
 
                         div {
                             style' "margin-bottom:10px;"

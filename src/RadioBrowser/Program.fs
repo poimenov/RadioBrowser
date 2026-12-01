@@ -61,6 +61,8 @@ let main args =
     builder.Services.AddSingleton<ILinkOpeningService, LinkOpeningService>()
     |> ignore
 
+    builder.Services.AddSingleton<IApiHostResolver, SystemApiHostResolver>()
+    |> ignore
     builder.Services.AddScoped<IApiUrlProvider, ApiUrlProvider>() |> ignore
     builder.Services.AddScoped<IHttpHandler, HttpHandler>() |> ignore
     builder.Services.AddScoped<IStationsService, StationsService>() |> ignore

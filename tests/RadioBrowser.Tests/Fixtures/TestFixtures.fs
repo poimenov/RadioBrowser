@@ -5,13 +5,17 @@ open Microsoft.Extensions.Logging
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.AspNetCore.Components.Routing
 open Microsoft.FluentUI.AspNetCore.Components
+open Microsoft.Extensions.DependencyInjection
 open Moq
 open Bunit
+open Fun.Blazor
 
 module TestFixtures =
     /// Creates a BunitContext with necessary services for testing Blazor components
     let createBunitContext () =
         let textContext = new BunitContext()
+
+        textContext.Services.AddFunBlazorWasm() |> ignore
 
         textContext.Services.AddScoped<INavigationInterception>(fun _ -> Mock.Of<INavigationInterception>())
         |> ignore
@@ -19,6 +23,11 @@ module TestFixtures =
         textContext.Services.AddFluentUIComponents() |> ignore
 
         textContext
+
+    let addShareStore (context: BunitContext) =
+        let store = new StoreManager(context.Services)
+        context.Services.AddSingleton<IShareStore>(store) |> ignore
+        store
 
     /// Creates a mock logger for use in tests
     let createMockLogger<'T> () : ILogger<'T> = Mock<ILogger<'T>>().Object

@@ -7,6 +7,15 @@ open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
+let loadFavoriteStations (store: IShareStore, stationsService: IStationsService, name: string option) =
+    async {
+        store.Stations.Publish(Loading emptyStations)
+        store.SearchMode.Publish(Favorites name)
+        let parameters = getParameters (0, stationsService.Settings)
+        let! stationsResult = stationsService.GetFavoriteStations(name, parameters)
+        publishStationsResult (store, stationsResult, emptyStations)
+    }
+
 let favoriteStations =
     html.inject
         (fun
@@ -14,21 +23,11 @@ let favoriteStations =
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
-
-            let getFavorites (name: string option) =
-                async {
-                    store.Stations.Publish(Loading emptyStations)
-                    store.SearchMode.Publish(Favorites name)
-                    let parameters = getParameters (0, stationsService.Settings)
-                    return! stationsService.GetFavoriteStations(name, parameters)
-                }
-
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
                     store.HeaderTitle.Publish localizer["Favorites"]
                     store.HeaderIcon.Publish(Icons.Regular.Size24.Heart())
-                    let! stationsResult = getFavorites None
-                    publishStationsResult (store, stationsResult, emptyStations)
+                    do! loadFavoriteStations(store, stationsService, None) |> Async.StartAsTask
                 })
 
             adapt {
@@ -50,13 +49,13 @@ let favoriteStations =
                                 let s = string args.Value
                                 setSearchString s
 
-                                let! stationsResult =
+                                let name =
                                     if String.IsNullOrWhiteSpace s then
-                                        getFavorites None
+                                        None
                                     else
-                                        getFavorites (Some s)
+                                        Some s
 
-                                publishStationsResult (store, stationsResult, emptyStations)
+                                do! loadFavoriteStations(store, stationsService, name) |> Async.StartAsTask
                             })
                     }
                 }

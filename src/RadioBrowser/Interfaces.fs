@@ -5,6 +5,7 @@ open System
 open System.Collections.Generic
 open System.Threading.Tasks
 open System.Diagnostics
+open System.Net
 open Microsoft.FluentUI.AspNetCore.Components
 open Microsoft.Extensions.Localization
 open Microsoft.JSInterop
@@ -19,6 +20,11 @@ type IProcessLauncher =
 
 type IApiUrlProvider =
     abstract member GetUrl: unit -> string
+
+type IApiHostResolver =
+    abstract member GetHostAddresses: host: string -> IPAddress array
+    abstract member Ping: address: IPAddress -> int64 option
+    abstract member GetHostName: host: string -> string
 
 type StationsProvider =
     JsonProvider<

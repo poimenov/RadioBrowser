@@ -10,7 +10,7 @@ open Microsoft.JSInterop
 open Fun.Blazor
 open Fun.Blazor.Router
 
-let rec getTitle (store: IShareStore, metadataService: IMetadataService, historyDataAccess: IHistoryDataAccess) =
+let getTitleOnce (store: IShareStore, metadataService: IMetadataService, historyDataAccess: IHistoryDataAccess) =
     async {
         try
             match store.SelectedStation.Value with
@@ -52,6 +52,11 @@ let rec getTitle (store: IShareStore, metadataService: IMetadataService, history
                     store.Title.Publish None
         with ex ->
             store.Title.Publish None
+    }
+
+let rec getTitle (store: IShareStore, metadataService: IMetadataService, historyDataAccess: IHistoryDataAccess) =
+    async {
+        do! getTitleOnce (store, metadataService, historyDataAccess)
 
         do! store.GetTitleDelay.Value |> Async.Sleep
         return! getTitle (store, metadataService, historyDataAccess)

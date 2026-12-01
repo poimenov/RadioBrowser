@@ -7,7 +7,7 @@ open System.Threading.Tasks
 open Microsoft.Extensions.Logging
 open LiteDB
 
-type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>) =
+type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>, connectionString: string) =
     let mapper = BsonMapper.Global
 
     do mapper.Entity<Station>().Id(fun x -> x.Id) |> ignore
@@ -17,9 +17,11 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>) =
         retVal.EnsureIndex((fun x -> x.Id), true) |> ignore
         retVal
 
+    new(logger) = FavoritesDataAccess(logger, AppSettings.ConnectionString)
+
     interface IFavoritesDataAccess with
         member _.Add(station: Station) =
-            use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+            use db = new LiteDatabase(connectionString, mapper)
             let favorites = getFavorites db
 
             if not (favorites.Exists(fun x -> x.Id = station.Id)) then
@@ -28,7 +30,7 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>) =
 
         member _.Update(stations: Station array) : Task<unit> =
             async {
-                use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+                use db = new LiteDatabase(connectionString, mapper)
                 let favorites = getFavorites db
 
                 stations
@@ -46,12 +48,12 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>) =
             |> Async.StartAsTask
 
         member _.Exists(id: Guid) =
-            use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+            use db = new LiteDatabase(connectionString, mapper)
             getFavorites(db).Exists(fun x -> x.Id = id)
 
         member _.GetFavorites(name: string option, parameters: GetStationParameters) =
             try
-                use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+                use db = new LiteDatabase(connectionString, mapper)
 
                 let favorites =
                     match name with
@@ -73,17 +75,17 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>) =
                 Error ex.Message
 
         member _.Remove(id: Guid) =
-            use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+            use db = new LiteDatabase(connectionString, mapper)
 
             if not (getFavorites(db).Delete(BsonValue id)) then
                 logger.LogError("Failed to remove station with id {0} from favorites.", id)
 
         member _.IsFavorites(ids: Guid array) =
-            use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+            use db = new LiteDatabase(connectionString, mapper)
             let favorites = getFavorites db
             let exists (id: Guid, fvs: ILiteCollection<Station>) = fvs.Exists(fun x -> x.Id = id)
             ids |> Array.map (fun id -> id, exists (id, favorites)) |> Map.ofArray
 
         member _.FavoritesCount() : int =
-            use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+            use db = new LiteDatabase(connectionString, mapper)
             getFavorites(db).Count()

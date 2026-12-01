@@ -1,5 +1,6 @@
 namespace RadioBrowser.Tests.Unit
 
+open System
 open System.Globalization
 open Xunit
 open Bunit
@@ -7,6 +8,7 @@ open FsUnit.Xunit
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Localization
 open RadioBrowser.AppSettings
+open RadioBrowser.Interfaces
 open RadioBrowser.Services
 open RadioBrowser.Tests
 
@@ -122,3 +124,32 @@ module AppTests =
         // Assert
         result.MarkupMatches
             $"<img src=\"./images/radio.svg\" class=\"favicon\" loadingExperimental onerror=\"this.src = './images/radio.svg';\" />"
+
+    [<Fact>]
+    let ``stationItem renders station details and country flag`` () =
+        use context = TestFixtures.createBunitContext ()
+
+        let station: Station =
+            { Id = Guid.NewGuid()
+              Name = "Test Station"
+              Url = "https://example.test/stream"
+              UrlResolved = "https://example.test/live"
+              Homepage = "https://example.test"
+              Favicon = "https://example.test/icon.png"
+              Tags = "jazz,pop"
+              Country = "United States"
+              CountryCode = "US"
+              Language = "English"
+              Codec = "MP3"
+              Bitrate = 128
+              Votes = 10
+              IsFavorite = false }
+
+        use result = context.RenderNode(RadioBrowser.StationItem.stationItem (station, true))
+        let markup = result.Markup
+
+        Assert.Contains("Test Station", markup)
+        Assert.Contains("./images/flags/us.svg", markup)
+        Assert.Contains("MP3 128 kbps", markup)
+        Assert.Contains("English", markup)
+        Assert.Contains("jazz,pop", markup)

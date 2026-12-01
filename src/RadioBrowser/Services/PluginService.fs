@@ -38,16 +38,11 @@ type HttpClientFactoryExportProvider(httpClientFactory: IHttpClientFactory) =
                 yield promise
         }
 
-type PluginService(httpClientFactory: IHttpClientFactory) =
+type PluginService(httpClientFactory: IHttpClientFactory, pluginDirectory: string) =
     let mutable plugins: ISongDownloaderPlugin list = []
+    let pluginPath = pluginDirectory
     
     let loadPlugins() =
-        let pluginPath = 
-            Path.Combine(
-                AppDomain.CurrentDomain.BaseDirectory,
-                "Plugins"
-            )
-        
         if not (Directory.Exists pluginPath) then
             Directory.CreateDirectory pluginPath |> ignore
             []
@@ -81,6 +76,9 @@ type PluginService(httpClientFactory: IHttpClientFactory) =
     do
         plugins <- loadPlugins()
     
+    new(httpClientFactory) =
+        PluginService(httpClientFactory, Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Plugins"))
+
     member _.GetPlugins() = plugins
     
     member _.GetPluginByName(name: string) =

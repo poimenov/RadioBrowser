@@ -9,7 +9,9 @@ open Microsoft.Extensions.Options
 open LiteDB
 
 
-type HistoryDataAccess(options: IOptions<AppSettings>, logger: ILogger<HistoryDataAccess>) =
+type HistoryDataAccess
+    (options: IOptions<AppSettings>, logger: ILogger<HistoryDataAccess>, connectionString: string)
+    =
     let mapper = BsonMapper.Global
 
     do mapper.Entity<HistoryRecord>().Id(fun x -> x.StartTime) |> ignore
@@ -19,10 +21,12 @@ type HistoryDataAccess(options: IOptions<AppSettings>, logger: ILogger<HistoryDa
         retVal.EnsureIndex((fun x -> x.StartTime), true) |> ignore
         retVal
 
+    new(options, logger) = HistoryDataAccess(options, logger, AppSettings.ConnectionString)
+
     interface IHistoryDataAccess with
         member _.Add(record: HistoryRecord) : unit =
             try
-                use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+                use db = new LiteDatabase(connectionString, mapper)
                 let history = getHistory db
 
                 if not (history.Exists(fun x -> x.StartTime = record.StartTime)) then
@@ -49,7 +53,7 @@ type HistoryDataAccess(options: IOptions<AppSettings>, logger: ILogger<HistoryDa
 
         member _.GetHistory() : Result<HistoryRecord list, string> =
             try
-                use db = new LiteDatabase(AppSettings.ConnectionString, mapper)
+                use db = new LiteDatabase(connectionString, mapper)
                 let retVal = getHistory(db).FindAll().OrderBy(fun x -> x.StartTime) |> Seq.toList
                 Ok retVal
             with ex ->

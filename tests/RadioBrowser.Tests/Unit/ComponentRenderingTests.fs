@@ -1,0 +1,239 @@
+namespace RadioBrowser.Tests.Unit
+
+open System
+open System.Threading.Tasks
+open Microsoft.Extensions.DependencyInjection
+open Microsoft.Extensions.Localization
+open Microsoft.Extensions.Options
+open Microsoft.FluentUI.AspNetCore.Components
+open Bunit
+open Moq
+open Xunit
+open Bunit.JSInterop
+open RadioBrowser
+open RadioBrowser.Interfaces
+open RadioBrowser.Tests
+open RadioBrowser.Tests.Extensions
+open Fun.Blazor
+open RadioBrowser.ByCliksPage
+open RadioBrowser.ByVotesPage
+open RadioBrowser.FavoritesPage
+open RadioBrowser.CountriesPage
+open RadioBrowser.TagsPage
+open RadioBrowser.HistoryPage
+
+module ComponentRenderingTests =
+
+    let private createLocalizer () =
+        MockServices.createMockStringLocalizer
+            (Map.ofList
+                [ "Home", "Home"
+                  "Favorites", "Favorites"
+                  "ByCountry", "Countries"
+                  "ByTags", "Tags"
+                  "ByVotes", "Top votes"
+                  "ByClicks", "Top clicks"
+                  "History", "History"
+                  "NoStationSelected", "No station selected"
+                  "StationsNotFound", "No stations found"
+                  "StationsByClicks", "Most clicked"
+                  "StationsByVotes", "Most voted"
+                  "Countries", "Countries"
+                  "Tags", "Tags"
+                  "NoCountriesFound", "No countries found"
+                  "NoTagsFound", "No tags found"
+                  "NoHistory", "No listening history"
+                  "Fail", "Failed"
+                  "NowPlaying", "Now playing"
+                  "SearchForDownloading", "Search for downloads"
+                  "SearchOnYouTube", "Search on YouTube"
+                  "GitHub", "GitHub"
+                  "Language", "Language"
+                  "AccentColor", "Accent color"
+                  "SwitchTheme", "Switch theme" ])
+
+    let private configureInjectedServices (context: BunitContext) =
+        let store = TestFixtures.addShareStore context
+        let localizer = createLocalizer ()
+        let settings = AppSettings()
+
+        context.Services.AddSingleton<IStringLocalizer<SharedResources>>(localizer.Object) |> ignore
+        context.Services.AddSingleton<IOptions<AppSettings>>(Options.Create settings) |> ignore
+
+        let favorites =
+            { new IFavoritesDataAccess with
+                member _.GetFavorites(_, _) = Error "unused"
+                member _.Exists _ = false
+                member _.Add _ = ()
+                member _.Update _ = Task.FromResult()
+                member _.Remove _ = ()
+                member _.IsFavorites _ = Map.empty
+                member _.FavoritesCount() = 0 }
+
+        let stationsService =
+            { new IStationsService with
+                member _.GetStationsByClicks _ = async.Return(Error "test API error")
+                member _.GetStationsByVotes _ = async.Return(Error "test API error")
+                member _.GetFavoriteStations(_, _) = async.Return(Error "test API error")
+                member _.GetStations _ = async.Return(Error "test API error")
+                member _.ClickStation _ = ()
+                member _.VoteStation _ = ()
+                member _.SearchStations(_, _) = async.Return(Error "test API error")
+                member _.Settings = settings
+                member _.FavoritesDataAccess = favorites }
+
+        context.Services.AddSingleton<IStationsService>(stationsService) |> ignore
+
+        let listsService =
+            { new IListsService with
+                member _.GetCountries() = async.Return(Error "test list error")
+                member _.GetLanguages() = async.Return(Error "test list error")
+                member _.GetCountryCodes() = async.Return(Error "test list error")
+                member _.GetCodecs() = async.Return(Error "test list error")
+                member _.GetTags() = async.Return(Error "test list error") }
+
+        context.Services.AddSingleton<IListsService>(listsService) |> ignore
+        context.Services.AddSingleton<IPluginService>(Mock.Of<IPluginService>()) |> ignore
+        context.Services.AddSingleton<IThemeService>(Mock.Of<IThemeService>()) |> ignore
+
+        let appServices = Mock<IServices>()
+        appServices.SetupGet(fun services -> services.Localizer).Returns(localizer.Object) |> ignore
+        context.Services.AddSingleton<IServices>(appServices.Object) |> ignore
+
+        context.JSInterop.Mode <- JSRuntimeMode.Loose
+        store
+
+    let private waitForAssertion
+        (result: IRenderedComponent<FunFragmentComponent>)
+        (assertion: unit -> unit)
+        =
+        Bunit.RenderedComponentWaitForHelperExtensions.WaitForAssertion<FunFragmentComponent>(
+            result,
+            Action(assertion),
+            Nullable(TimeSpan.FromSeconds 5.0)
+        )
+
+    [<Fact>]
+    let ``navigation component renders its route links`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.Navigation.navmenus)
+
+        Assert.Contains("/stationsByVotes", result.Markup)
+        Assert.Contains("/stationsByClicks", result.Markup)
+        Assert.Contains("Top clicks", result.Markup)
+
+    [<Fact>]
+    let ``player renders the empty-selection state`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.Player.player)
+
+        Assert.Contains("No station selected", result.Markup)
+
+    [<Fact>]
+    let ``header renders application title`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.AppHeader.appHeader)
+
+        Assert.Contains(AppSettings.ApplicationName, result.Markup)
+
+    [<Fact>]
+    let ``footer renders application links and empty status`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.AppFooter.appFooter)
+
+        Assert.Contains("Fun.Blazor", result.Markup)
+        Assert.Contains("Photino", result.Markup)
+
+    [<Fact>]
+    let ``home page renders the current-country station search`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.HomePage.homePage)
+
+        Assert.Contains("search-input", result.Markup)
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``country stations page renders search controls and service errors`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.StationsByCountry.stationsByCountry "US")
+
+        Assert.Contains("search-input", result.Markup)
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``tag stations page renders country picker and service errors`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.StationsByTag.stationsByTag "jazz")
+
+        Assert.Contains("countryPickerButton", result.Markup)
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``clicks page renders its station list`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(byClicksPage)
+
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``votes page renders its station list`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(byVotesPage)
+
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``favorites page renders filter and station list`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(favoriteStations)
+
+        Assert.Contains("search-input", result.Markup)
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test API error", result.Markup))
+
+    [<Fact>]
+    let ``countries page renders its empty state`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(countriesPage)
+
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test list error", result.Markup))
+
+    [<Fact>]
+    let ``tags page renders its empty state`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(tagsPage)
+
+        waitForAssertion result (fun () -> Assert.Contains("Failed: test list error", result.Markup))
+
+    [<Fact>]
+    let ``history page renders its empty state`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(historyPage)
+
+        Assert.Contains("No listening history", result.Markup)
+
