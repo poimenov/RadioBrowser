@@ -70,7 +70,3 @@ type StationListLoader(stationsService: IStationsService, store: StationBrowseSt
         }
         |> fun work -> Async.StartAsTask(work, cancellationToken = cancellationToken)
 
-type StationListComponentStore(browse: StationBrowseStore, shell: ShellStore, loader: StationListLoader) =
-    member _.Browse = browse
-    member _.Shell = shell
-    member _.Loader = loader

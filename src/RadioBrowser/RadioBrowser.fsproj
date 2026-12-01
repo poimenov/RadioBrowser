@@ -8,42 +8,44 @@
     <ApplicationIcon>wwwroot/favicon.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="AppSettings.fs" />
-    <Compile Include="Domain.fs" />
-    <Compile Include="Interfaces.fs" />
-    <Compile Include="DataAccess/FavoritesDataAccess.fs" />
-    <Compile Include="DataAccess/HistoryDataAccess.fs" />
-    <Compile Include="Services/ProcessLauncherService.fs" />
-    <Compile Include="Services/LinkOpeningService.fs" />
-    <Compile Include="Services/ApiUrlProvider.fs" />
-    <Compile Include="Services/HttpHandler.fs" />
-    <Compile Include="Services/StationsService.fs" />
-    <Compile Include="Services/ListsService.fs" />
-    <Compile Include="Services/MetadataService.fs" />
-    <Compile Include="Services/PluginService.fs" />    
-    <Compile Include="Services/Services.fs" />
-    <Compile Include="Types.fs" />
-    <Compile Include="Services/StationListLoader.fs" />
-    <Compile Include="Services/AppLifecycle.fs" />
-    <Compile Include="Components/StationItem.fs" />
-    <Compile Include="Components/WatchElement.fs" />
-    <Compile Include="Components/StationsList.fs" />
-    <Compile Include="Components/Player.fs" />
-    <Compile Include="Components/Navigation.fs" />
-    <Compile Include="Components/AppHeader.fs" />
-    <Compile Include="Components/DownloadPanel.fs" />
-    <Compile Include="Components/AppFooter.fs" />    
-    <Compile Include="Pages/StationsByCountry.fs" />
-    <Compile Include="Pages/StationsByTag.fs" />    
-    <Compile Include="Pages/HomePage.fs" />
-    <Compile Include="Pages/CountriesPage.fs" />
-    <Compile Include="Pages/TagsPage.fs" />
-    <Compile Include="Pages/FavoritesPage.fs" />
-    <Compile Include="Pages/ByVotesPage.fs" />
-    <Compile Include="Pages/ByClicksPage.fs" />
-    <Compile Include="Pages/HistoryPage.fs" />
-    <Compile Include="App.fs" />
-    <Compile Include="Program.fs" />
+    <Compile Include="Configuration/AppSettings.fs" />
+    <Compile Include="Domain/Domain.fs" />
+    <Compile Include="Application/Abstractions/Interfaces.fs" />
+    <Compile Include="Application/Features/Browse/BrowseState.fs" />
+    <Compile Include="Infrastructure/Persistence/FavoritesDataAccess.fs" />
+    <Compile Include="Infrastructure/Persistence/HistoryDataAccess.fs" />
+    <Compile Include="Infrastructure/Desktop/ProcessLauncherService.fs" />
+    <Compile Include="Infrastructure/Desktop/LinkOpeningService.fs" />
+    <Compile Include="Infrastructure/RadioBrowserApi/ApiUrlProvider.fs" />
+    <Compile Include="Infrastructure/RadioBrowserApi/HttpHandler.fs" />
+    <Compile Include="Infrastructure/RadioBrowserApi/StationsService.fs" />
+    <Compile Include="Infrastructure/RadioBrowserApi/ListsService.fs" />
+    <Compile Include="Infrastructure/Metadata/MetadataService.fs" />
+    <Compile Include="Infrastructure/Plugins/PluginService.fs" />
+    <Compile Include="Infrastructure/Composition/Services.fs" />
+    <Compile Include="Application/Features/Browse/StationListLoader.fs" />
+    <Compile Include="Presentation/SharedTypes.fs" />
+    <Compile Include="Presentation/State/Stores.fs" />
+    <Compile Include="Application/Startup/AppLifecycle.fs" />
+    <Compile Include="Presentation/Components/StationItem.fs" />
+    <Compile Include="Presentation/Components/WatchElement.fs" />
+    <Compile Include="Presentation/Components/StationsList.fs" />
+    <Compile Include="Presentation/Components/Player.fs" />
+    <Compile Include="Presentation/Components/Navigation.fs" />
+    <Compile Include="Presentation/Components/AppHeader.fs" />
+    <Compile Include="Presentation/Components/DownloadPanel.fs" />
+    <Compile Include="Presentation/Components/AppFooter.fs" />
+    <Compile Include="Presentation/Pages/StationsByCountry.fs" />
+    <Compile Include="Presentation/Pages/StationsByTag.fs" />
+    <Compile Include="Presentation/Pages/HomePage.fs" />
+    <Compile Include="Presentation/Pages/CountriesPage.fs" />
+    <Compile Include="Presentation/Pages/TagsPage.fs" />
+    <Compile Include="Presentation/Pages/FavoritesPage.fs" />
+    <Compile Include="Presentation/Pages/ByVotesPage.fs" />
+    <Compile Include="Presentation/Pages/ByClicksPage.fs" />
+    <Compile Include="Presentation/Pages/HistoryPage.fs" />
+    <Compile Include="Presentation/App.fs" />
+    <Compile Include="Host/Program.fs" />
   </ItemGroup>
   <ItemGroup>
     <Content Update="wwwroot\**">
@@ -51,7 +53,7 @@
     </Content>
   </ItemGroup>
   <ItemGroup>
-    <Content Remove="json\**" />
+    <Content Remove="Domain\Samples\**" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FSharp.Data" Version="8.2.0" />

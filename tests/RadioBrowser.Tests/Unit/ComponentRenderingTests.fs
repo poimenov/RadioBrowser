@@ -217,7 +217,7 @@ module ComponentRenderingTests =
             playerButtons
             |> Seq.find (fun button -> button.GetAttribute("title") = "Play/Pause")
 
-        playButton.Click()
+        playButton.ClickAsync().GetAwaiter().GetResult()
         Assert.Equal(Some stationId, clickedStation)
         Assert.True store.IsPlaying.Value
 
@@ -228,7 +228,7 @@ module ComponentRenderingTests =
             )
             |> Seq.find (fun button -> button.GetAttribute("title") = "Add to favorites")
 
-        favoriteButton.Click()
+        favoriteButton.ClickAsync().GetAwaiter().GetResult()
         Assert.True favoriteAdded
         Assert.True store.SelectedStationIsFavorite.Value
 

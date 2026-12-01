@@ -6,7 +6,7 @@ open FSharp.Data
 
 type StationsProvider =
     JsonProvider<
-        Sample="../../src/RadioBrowser/json/Stations.json",
+        Sample="../../src/RadioBrowser/Domain/Samples/Stations.json",
         SampleIsList=true,
         RootName="Stations",
         Encoding="utf-8"
@@ -14,7 +14,7 @@ type StationsProvider =
 
 type CountriesProvider =
     JsonProvider<
-        Sample="../../src/RadioBrowser/json/Countries.json",
+        Sample="../../src/RadioBrowser/Domain/Samples/Countries.json",
         SampleIsList=true,
         RootName="Countries",
         Encoding="utf-8"
@@ -22,7 +22,7 @@ type CountriesProvider =
 
 type LanguagesProvider =
     JsonProvider<
-        Sample="../../src/RadioBrowser/json/Languages.json",
+        Sample="../../src/RadioBrowser/Domain/Samples/Languages.json",
         SampleIsList=true,
         RootName="Languages",
         Encoding="utf-8"
@@ -30,7 +30,7 @@ type LanguagesProvider =
 
 type NameAndCountProvider =
     JsonProvider<
-        Sample="../../src/RadioBrowser/json/NameAndCount.json",
+        Sample="../../src/RadioBrowser/Domain/Samples/NameAndCount.json",
         SampleIsList=true,
         RootName="NameAndCount",
         Encoding="utf-8"
