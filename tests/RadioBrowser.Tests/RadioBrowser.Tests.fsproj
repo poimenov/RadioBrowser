@@ -14,6 +14,7 @@
     <Compile Include="Unit\DataAccess\FavoritesDataAccessTests.fs" />
     <Compile Include="Unit\DataAccess\HistoryDataAccessTests.fs" />
     <Compile Include="Unit\ComponentRenderingTests.fs" />
+    <Compile Include="Unit\DownloadPanelTests.fs" />
     <Compile Include="Unit\HomePageTests.fs" />
     <Compile Include="Unit\HistoryPageTests.fs" />
     <Compile Include="Unit\PageLogicTests.fs" />

@@ -50,7 +50,9 @@ module ComponentRenderingTests =
                   "GitHub", "GitHub"
                   "Language", "Language"
                   "AccentColor", "Accent color"
-                  "SwitchTheme", "Switch theme" ])
+                  "SwitchTheme", "Switch theme"
+                  "AddToFavorites", "Add to favorites"
+                  "PlayPause", "Play/Pause" ])
 
     let private configureInjectedServices (context: BunitContext) =
         let store = TestFixtures.addShareStore context
@@ -123,6 +125,114 @@ module ComponentRenderingTests =
         Assert.Contains("/stationsByVotes", result.Markup)
         Assert.Contains("/stationsByClicks", result.Markup)
         Assert.Contains("Top clicks", result.Markup)
+
+    [<Fact>]
+    let ``navigation collapse button toggles the navigation pane`` () =
+        use context = TestFixtures.createBunitContext ()
+        use store = configureInjectedServices context
+
+        use result = context.RenderNode(RadioBrowser.Navigation.navmenus)
+        let toggle =
+            Bunit.RenderedComponentExtensions.Find<FunFragmentComponent>(
+                result,
+                "button.nav-collapse-toggle"
+            )
+
+        Assert.Contains("navigation-pane expanded", result.Markup)
+        toggle.Click()
+        Assert.Contains("navigation-pane collapsed", result.Markup)
+
+    [<Fact>]
+    let ``player play and favorite buttons update station state`` () =
+        use context = TestFixtures.createBunitContext ()
+        let store = TestFixtures.addShareStore context
+        let localizer = createLocalizer ()
+        let settings = AppSettings()
+        let stationId = Guid.NewGuid()
+
+        let station: Station =
+            { Id = stationId
+              Name = "Test Station"
+              Url = "https://example.test/stream"
+              UrlResolved = "https://example.test/live"
+              Homepage = ""
+              Favicon = ""
+              Tags = ""
+              Country = "United States"
+              CountryCode = "US"
+              Language = "English"
+              Codec = "MP3"
+              Bitrate = 128
+              Votes = 0
+              IsFavorite = false }
+
+        store.SelectedStation.Publish(Selected station)
+        let settings = AppSettings()
+        let mutable clickedStation = None
+        let mutable favoriteAdded = false
+
+        let favorites =
+            { new IFavoritesDataAccess with
+                member _.GetFavorites(_, _) = Ok [||]
+                member _.Exists _ = false
+                member _.Add addedStation =
+                    favoriteAdded <- addedStation.Id = stationId
+                    addedStation.IsFavorite <- true
+                member _.Update _ = Task.FromResult()
+                member _.Remove _ = ()
+                member _.IsFavorites _ = Map.empty
+                member _.FavoritesCount() = 0 }
+
+        let stationsService =
+            { new IStationsService with
+                member _.GetStationsByClicks _ = async.Return(Error "unused")
+                member _.GetStationsByVotes _ = async.Return(Error "unused")
+                member _.GetFavoriteStations(_, _) = async.Return(Error "unused")
+                member _.GetStations _ = async.Return(Error "unused")
+                member _.ClickStation id = clickedStation <- Some id
+                member _.VoteStation _ = ()
+                member _.SearchStations(_, _) = async.Return(Error "unused")
+                member _.Settings = settings
+                member _.FavoritesDataAccess = favorites }
+
+        let linkOpeningService =
+            { new ILinkOpeningService with
+                member _.OpenUrl _ = () }
+
+        let services = Mock<IServices>()
+        services.SetupGet(fun value -> value.Localizer).Returns(localizer.Object) |> ignore
+        services.SetupGet(fun value -> value.StationsService).Returns(stationsService) |> ignore
+        services.SetupGet(fun value -> value.FavoritesDataAccess).Returns(favorites) |> ignore
+        services.SetupGet(fun value -> value.LinkOpeningService).Returns(linkOpeningService) |> ignore
+        context.Services.AddSingleton<IServices>(services.Object) |> ignore
+        context.JSInterop.Mode <- JSRuntimeMode.Loose
+
+        use result = context.RenderNode(RadioBrowser.Player.player)
+        let playerButtons =
+            Bunit.RenderedComponentExtensions.FindAll<FunFragmentComponent>(
+                result,
+                "fluent-button.player-button"
+            )
+
+        let playButton =
+            playerButtons
+            |> Seq.find (fun button -> button.GetAttribute("title") = "Play/Pause")
+
+        playButton.Click()
+        Assert.Equal(Some stationId, clickedStation)
+        Assert.True store.IsPlaying.Value
+
+        let favoriteButton =
+            Bunit.RenderedComponentExtensions.FindAll<FunFragmentComponent>(
+                result,
+                "fluent-button.player-button"
+            )
+            |> Seq.find (fun button -> button.GetAttribute("title") = "Add to favorites")
+
+        favoriteButton.Click()
+        Assert.True favoriteAdded
+        Assert.True station.IsFavorite
+        Assert.True store.SelectedStationIsFavorite.Value
 
     [<Fact>]
     let ``player renders the empty-selection state`` () =
