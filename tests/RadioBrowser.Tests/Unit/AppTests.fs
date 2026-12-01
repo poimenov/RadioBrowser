@@ -10,6 +10,7 @@ open Microsoft.Extensions.Localization
 open RadioBrowser.AppSettings
 open RadioBrowser.Domain
 open RadioBrowser.Interfaces
+open RadioBrowser.StationListLoader
 open RadioBrowser.Services
 open RadioBrowser.Tests
 
@@ -73,7 +74,7 @@ module AppTests =
         settings.HideBroken <- false
 
         // Act
-        let result = RadioBrowser.WatchElement.getParameters (offset, settings)
+        let result = RadioBrowser.StationListLoader.getParameters (offset, settings)
 
         // Assert
         result.Offset |> should equal offset
@@ -89,7 +90,7 @@ module AppTests =
         settings.HideBroken <- true
 
         // Act
-        let result = RadioBrowser.WatchElement.getParameters (offset, settings)
+        let result = RadioBrowser.StationListLoader.getParameters (offset, settings)
 
         // Assert
         result.Offset |> should equal 0

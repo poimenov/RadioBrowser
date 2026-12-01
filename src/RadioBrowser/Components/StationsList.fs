@@ -7,14 +7,16 @@ open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open Fun.Blazor
 
-let stationsList (store: IShareStore, localizer: IStringLocalizer<SharedResources>) =
+let stationsList
+    (browseStore: StationBrowseStore, playerStore: PlayerStore, localizer: IStringLocalizer<SharedResources>)
+    =
     div {
         style' "padding:10px;"
 
         adapt {
-            let! stationsState = store.Stations
-            let! selectedStation = store.SelectedStation
-            let! selectedStationIsFavorite = store.SelectedStationIsFavorite
+            let! stationsState = browseStore.Stations
+            let! selectedStation = playerStore.SelectedStation
+            let! selectedStationIsFavorite = playerStore.SelectedStationIsFavorite
 
             let isCurrent (curr: Station) =
                 match selectedStation with
@@ -47,8 +49,8 @@ let stationsList (store: IShareStore, localizer: IStringLocalizer<SharedResource
 
                                 onclick (fun _ ->
                                     let selected = Selected station
-                                    store.SelectedStationIsFavorite.Publish station.IsFavorite
-                                    store.SelectedStation.Publish selected)
+                                    playerStore.SelectedStationIsFavorite.Publish station.IsFavorite
+                                    playerStore.SelectedStation.Publish selected)
 
                                 stationItem (station, isFavorite station)
                             }
@@ -82,4 +84,5 @@ let stationsList (store: IShareStore, localizer: IStringLocalizer<SharedResource
                     }
             | EndOfList stations -> renderStationsList stations
         }
+
     }

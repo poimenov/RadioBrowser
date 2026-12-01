@@ -23,6 +23,8 @@
     <Compile Include="Services/PluginService.fs" />    
     <Compile Include="Services/Services.fs" />
     <Compile Include="Types.fs" />
+    <Compile Include="Services/StationListLoader.fs" />
+    <Compile Include="Services/AppLifecycle.fs" />
     <Compile Include="Components/StationItem.fs" />
     <Compile Include="Components/WatchElement.fs" />
     <Compile Include="Components/StationsList.fs" />

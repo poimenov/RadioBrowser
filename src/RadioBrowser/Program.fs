@@ -11,6 +11,7 @@ open Microsoft.Extensions.Logging
 open Microsoft.Extensions.Options
 open Microsoft.FluentUI.AspNetCore.Components
 open Microsoft.JSInterop
+open Fun.Blazor
 open log4net.Config
 open Photino.Blazor
 open RadioBrowser
@@ -81,6 +82,25 @@ let main args =
             serviceProvider.GetRequiredService<IDialogService>()
         ) :> IServices)
     |> ignore
+
+    builder.Services.AddScoped<StationBrowseStore>(fun serviceProvider ->
+        StationBrowseStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+
+    builder.Services.AddScoped<PlayerStore>(fun serviceProvider ->
+        PlayerStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+
+    builder.Services.AddScoped<ShellStore>(fun serviceProvider ->
+        ShellStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+
+    builder.Services.AddScoped<HistoryStore>(fun serviceProvider ->
+        HistoryStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+
+    builder.Services.AddScoped<StationListLoader>() |> ignore
+    builder.Services.AddScoped<BrowsePageStore>() |> ignore
+    builder.Services.AddScoped<AppComponentStore>() |> ignore
+    builder.Services.AddScoped<StationListComponentStore>() |> ignore
+    builder.Services.AddScoped<ApplicationInitializer>() |> ignore
+    builder.Services.AddScoped<PlaybackMetadataTracker>() |> ignore
 
     builder.Services.AddHttpClient(
         radioBrowserHttpClientName,

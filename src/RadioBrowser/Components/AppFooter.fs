@@ -7,7 +7,13 @@ open Microsoft.FluentUI.AspNetCore.Components
 open Fun.Blazor
 
 let appFooter =
-    html.inject (fun (store: IShareStore, services: IServices, options: IOptions<AppSettings>, pluginService: IPluginService) ->
+    html.inject
+        (fun
+            (playerStore: PlayerStore,
+             shellStore: ShellStore,
+             services: IServices,
+             options: IOptions<AppSettings>,
+             pluginService: IPluginService) ->
         footer {
             FluentLink'' {
                 Appearance LinkAppearance.Default
@@ -17,8 +23,8 @@ let appFooter =
             }
 
             adapt {
-                let! title = store.Title
-                let! _cultureName = store.CultureName
+                let! title = playerStore.Title
+                let! _cultureName = shellStore.CultureName
                 let locTitle = services.Localizer["NowPlaying"]
 
                 let sTitle =

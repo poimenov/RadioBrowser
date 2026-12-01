@@ -7,18 +7,19 @@ open Fun.Blazor
 open Microsoft.AspNetCore.Components.Routing
 
 let navmenus =
-    html.injectWithNoKey (fun (store: IShareStore, localizer: IStringLocalizer<SharedResources>) ->
+    html.injectWithNoKey
+        (fun (store: ShellStore, browseStore: StationBrowseStore, localizer: IStringLocalizer<SharedResources>) ->
         adaptiview () {
             let! isMenuOpen = store.IsMenuOpen
-            let! stationsState = store.Stations
-            let! tagsState = store.Tags
-            let! countriesState = store.Countries
+            let! stationsState = browseStore.Stations
+            let! tagsState = browseStore.Tags
+            let! countriesState = browseStore.Countries
             let! _cultureName = store.CultureName
 
             let isDisabled =
                 let ss =
                     match stationsState with
-                    | Loading _ -> true
+                    | Loading stations -> Seq.isEmpty stations
                     | _ -> false
 
                 let ts =

@@ -9,6 +9,7 @@ open Microsoft.Extensions.DependencyInjection
 open Moq
 open Bunit
 open Fun.Blazor
+open RadioBrowser
 
 module TestFixtures =
     /// Creates a BunitContext with necessary services for testing Blazor components
@@ -27,6 +28,13 @@ module TestFixtures =
     let addShareStore (context: BunitContext) =
         let store = new StoreManager(context.Services)
         context.Services.AddSingleton<IShareStore>(store) |> ignore
+        context.Services.AddSingleton<StationBrowseStore>(StationBrowseStore(store)) |> ignore
+        context.Services.AddSingleton<PlayerStore>(PlayerStore(store)) |> ignore
+        context.Services.AddSingleton<ShellStore>(ShellStore(store)) |> ignore
+        context.Services.AddSingleton<HistoryStore>(HistoryStore(store)) |> ignore
+        context.Services.AddTransient<StationListLoader>() |> ignore
+        context.Services.AddTransient<BrowsePageStore>() |> ignore
+        context.Services.AddTransient<StationListComponentStore>() |> ignore
         store
 
     /// Creates a mock logger for use in tests

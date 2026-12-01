@@ -2,10 +2,11 @@
 module RadioBrowser.HomePage
 
 open System.Linq
+open System.Threading
 open Microsoft.Extensions.Options
 open Fun.Blazor
 
-let loadCountries (store: IShareStore, listsService: IListsService) =
+let loadCountries (store: StationBrowseStore, listsService: IListsService) =
     async {
         match store.Countries.Value with
         | Loaded countries ->
@@ -19,7 +20,7 @@ let loadCountries (store: IShareStore, listsService: IListsService) =
         | _ -> ()
     }
 
-let loadTasks (store: IShareStore, listsService: IListsService) =
+let loadTasks (store: StationBrowseStore, listsService: IListsService) =
     async {
         match store.Tags.Value with
         | Loaded tags ->
@@ -35,12 +36,16 @@ let loadTasks (store: IShareStore, listsService: IListsService) =
 
 let homePage =
     html.inject
-        (fun (options: IOptions<AppSettings>, store: IShareStore, listsService: IListsService, hook: IComponentHook) ->
+        (fun (options: IOptions<AppSettings>, store: StationBrowseStore, listsService: IListsService, hook: IComponentHook) ->
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
                     do!
                         Async.Parallel [ loadCountries (store, listsService); loadTasks (store, listsService) ]
                         |> Async.Ignore
+                        |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                 })
 
             let countryCode = options.Value.CurrentRegion.TwoLetterISORegionName

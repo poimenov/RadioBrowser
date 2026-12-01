@@ -61,6 +61,8 @@ module ByClicksPageTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
+        let shellStore = ShellStore(store)
         let settings = AppSettings()
         settings.LimitCount <- 15
         settings.HideBroken <- false
@@ -74,7 +76,7 @@ module ByClicksPageTests =
 
         let localizer = MockServices.createMockStringLocalizer (Map.ofList [ "StationsByClicks", "Most clicked" ])
 
-        loadByClicks(store, service, localizer.Object) |> Async.RunSynchronously
+        loadByClicks(browseStore, shellStore, service, localizer.Object) |> Async.RunSynchronously
 
         store.HeaderTitle.Value |> should equal "Most clicked"
         store.SearchMode.Value |> should equal ByClicks
@@ -91,10 +93,12 @@ module ByClicksPageTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
+        let shellStore = ShellStore(store)
         let service = createService (AppSettings()) (fun _ -> async.Return(Error "API unavailable"))
         let localizer = MockServices.createMockStringLocalizer Map.empty
 
-        loadByClicks(store, service, localizer.Object) |> Async.RunSynchronously
+        loadByClicks(browseStore, shellStore, service, localizer.Object) |> Async.RunSynchronously
 
         match store.Stations.Value with
         | Failed(stations, message) ->

@@ -3,13 +3,14 @@ module RadioBrowser.StationsByCountry
 
 open System
 open System.Globalization
+open System.Threading
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
 let searchStationsByCountry
-    (store: IShareStore, stationsService: IStationsService, name: string option, countryCode: string, tag: string option)
+    (store: StationBrowseStore, stationsService: IStationsService, name: string option, countryCode: string, tag: string option)
     =
     async {
         store.Stations.Publish(Loading emptyStations)
@@ -22,23 +23,29 @@ let searchStationsByCountry
 let stationsByCountry (countryCode: string) =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
+             playerStore: PlayerStore,
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let store = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
                     let regionInfo = RegionInfo countryCode
 
                     if countryCode = stationsService.Settings.CurrentRegion.TwoLetterISORegionName then
-                        store.HeaderIcon.Publish(Icons.Regular.Size24.Home())
+                        shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Home())
                     else
-                        store.HeaderIcon.Publish(Icons.Regular.Size24.Flag())
+                        shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Flag())
 
-                    store.HeaderTitle.Publish $"""{localizer["StationsByCountry"]}: {regionInfo.EnglishName}"""
+                    shellStore.HeaderTitle.Publish $"""{localizer["StationsByCountry"]}: {regionInfo.EnglishName}"""
                     let! stationsResult =
                         searchStationsByCountry(store, stationsService, None, countryCode, None)
-                        |> Async.StartAsTask
+                        |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                         |> Async.AwaitTask
 
                     publishStationsResult (store, stationsResult, emptyStations)
@@ -72,7 +79,7 @@ let stationsByCountry (countryCode: string) =
                                         searchStationsByCountry(store, stationsService, Some s, countryCode, Option.ofObj selectedTag)
                                     else
                                         searchStationsByCountry(store, stationsService, None, countryCode, Option.ofObj selectedTag)
-                                    |> Async.StartAsTask
+                                    |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                                     |> Async.AwaitTask
 
                                 publishStationsResult (store, stationsResult, emptyStations)
@@ -96,7 +103,7 @@ let stationsByCountry (countryCode: string) =
                                         searchStationsByCountry(store, stationsService, Some searchString, countryCode, Option.ofObj item)
                                     else
                                         searchStationsByCountry(store, stationsService, None, countryCode, Option.ofObj item)
-                                    |> Async.StartAsTask
+                                    |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                                     |> Async.AwaitTask
 
                                 publishStationsResult (store, stationsResult, emptyStations)
@@ -116,5 +123,5 @@ let stationsByCountry (countryCode: string) =
                     }
                 }
 
-                stationsList (store, localizer)
+                stationsList (store, playerStore, localizer)
             })

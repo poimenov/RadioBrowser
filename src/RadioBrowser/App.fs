@@ -2,65 +2,13 @@
 module RadioBrowser.App
 
 open System
-open System.Collections.Generic
 open System.Globalization
+open System.Threading
 open Microsoft.AspNetCore.Components.Web
 open Microsoft.FluentUI.AspNetCore.Components
 open Microsoft.JSInterop
 open Fun.Blazor
 open Fun.Blazor.Router
-
-let getTitleOnce (store: IShareStore, metadataService: IMetadataService, historyDataAccess: IHistoryDataAccess) =
-    async {
-        try
-            match store.SelectedStation.Value with
-            | NotSelected -> store.Title.Publish None
-            | Selected station ->
-                if store.IsPlaying.Value then
-                    let! result = station.UrlResolved |> metadataService.GetTitleAsync
-
-                    match result with
-                    | Ok titleOpt ->
-                        store.Title.Publish titleOpt
-
-                        match titleOpt with
-                        | None -> ()
-                        | Some title ->
-                            if not (String.IsNullOrWhiteSpace title) then
-                                let history = store.History.Value
-
-                                let record =
-                                    { StartTime = DateTime.Now
-                                      Title = title
-                                      StationName = station.Name }
-
-                                if
-                                    history
-                                    |> List.tryHead
-                                    |> function
-                                        | Some r -> r.Title <> title || r.StationName <> station.Name
-                                        | None -> true
-                                then
-                                    historyDataAccess.Add record
-
-                                    store.History.Publish(
-                                        record :: history |> List.truncate store.HistoryTruncateCount.Value
-                                    )
-
-                    | _ -> store.Title.Publish None
-                else
-                    store.Title.Publish None
-        with ex ->
-            store.Title.Publish None
-    }
-
-let rec getTitle (store: IShareStore, metadataService: IMetadataService, historyDataAccess: IHistoryDataAccess) =
-    async {
-        do! getTitleOnce (store, metadataService, historyDataAccess)
-
-        do! store.GetTitleDelay.Value |> Async.Sleep
-        return! getTitle (store, metadataService, historyDataAccess)
-    }
 
 let private routeTable =
     [| routeCi "/stationsByVotes" byVotesPage
@@ -80,65 +28,20 @@ let app =
     html.inject
         (fun
             (hook: IComponentHook,
-             store: IShareStore,
+             componentStore: AppComponentStore,
              services: IServices,
-             themeService: IThemeService,
-             window: Photino.NET.PhotinoWindow) ->
+             initializer: ApplicationInitializer,
+             metadataTracker: PlaybackMetadataTracker) ->
+            let shellStore = componentStore.Shell
+            let playerStore = componentStore.Player
+
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddInitializedTask(fun _ ->
                 task {
-                    let! theme = services.JsRuntime.InvokeAsync<string>("getRadioBrowserTheme").AsTask()
-
-                    let! accentColor = services.JsRuntime.InvokeAsync<string>("getRadioBrowserAccentColor").AsTask()
-
-                    do! themeService.SetThemeAsync(accentColor, true)
-
-                    do! themeService.SetThemeAsync(if theme = "dark" then ThemeMode.Dark else ThemeMode.Light)
-
-                    store.Theme.Publish(if theme = "dark" then Dark else Light)
-                    store.AccentColor.Publish accentColor
-                    store.CultureName.Publish services.StationsService.Settings.CultureName
-
-                    store.IsMenuOpen.Publish(window.Width > 800)
-
-                    let update (ids: Guid array) =
-                        async {
-                            let! stationsState = services.StationsService.GetStations ids
-
-                            match stationsState with
-                            | Ok stations -> stations |> services.FavoritesDataAccess.Update |> ignore
-                            | _ -> ()
-                        }
-
-                    let historyResult = services.HistoryDataAccess.GetHistory()
-
-                    match historyResult with
-                    | Ok records -> store.History.Publish records
-                    | _ -> ()
-
-                    getTitle (store, services.MetadataService, services.HistoryDataAccess)
-                    |> Async.Start
-
-                    let favCount = services.FavoritesDataAccess.FavoritesCount()
-                    let favArrs = new List<Station array>()
-                    let mutable count = 0
-
-                    while count < favCount do
-                        let favoritesResult =
-                            services.FavoritesDataAccess.GetFavorites(
-                                None,
-                                getParameters (count, services.StationsService.Settings)
-                            )
-
-                        match favoritesResult with
-                        | Ok favs ->
-                            favArrs.Add favs
-                            count <- count + favs.Length
-                        | _ -> ()
-
-                    favArrs
-                    |> Seq.toList
-                    |> List.map (fun arr -> update (arr |> Array.map (fun x -> x.Id)))
-                    |> fun upd -> Async.Parallel(upd, 5) |> Async.Ignore |> Async.Start
+                    do! initializer.InitializeAsync lifetime.Token
+                    metadataTracker.Start lifetime.Token
                 })
 
             ErrorBoundary'' {
@@ -149,8 +52,8 @@ let app =
                     })
 
                 adapt {
-                    let! theme = store.Theme
-                    let! cultureName = store.CultureName
+                    let! theme = shellStore.Theme
+                    let! cultureName = shellStore.CultureName
                     let culture = CultureInfo.GetCultureInfo cultureName
                     CultureInfo.CurrentCulture <- culture
                     CultureInfo.CurrentUICulture <- culture
@@ -177,11 +80,10 @@ let app =
                                     VerticalGap "2"
 
                                     adapt {
-                                        let! selectedStation = store.SelectedStation
-                                        let! isPlaying = store.IsPlaying
-                                        let! searchMode = store.SearchMode
-                                        let! headerTitle = store.HeaderTitle
-                                        let! headerIcon = store.HeaderIcon
+                                        let! selectedStation = playerStore.SelectedStation
+                                        let! isPlaying = playerStore.IsPlaying
+                                        let! headerTitle = shellStore.HeaderTitle
+                                        let! headerIcon = shellStore.HeaderIcon
 
                                         let audioUrl =
                                             match selectedStation with
@@ -199,7 +101,7 @@ let app =
                                                         "playAudio",
                                                         isPlaying,
                                                         audioUrl,
-                                                        store.Volume.Value
+                                                        playerStore.Volume.Value
                                                     )
                                             with ex ->
                                                 services.NotificationService.ShowErrorToastAsync(
@@ -282,7 +184,7 @@ let app =
                                                             do!
                                                                 services.JsRuntime.InvokeVoidAsync(
                                                                     "setVolume",
-                                                                    store.Volume.Value
+                                                                    playerStore.Volume.Value
                                                                 )
                                                         })
 
@@ -292,7 +194,7 @@ let app =
                                                         | Selected station ->
                                                             if isPlaying then
                                                                 showErrorMessage station |> ignore
-                                                                store.IsPlaying.Publish false)
+                                                                playerStore.IsPlaying.Publish false)
 
                                                     onerror (fun _ ->
                                                         match selectedStation with
@@ -300,10 +202,10 @@ let app =
                                                         | Selected station ->
                                                             if isPlaying then
                                                                 showErrorMessage station |> ignore
-                                                                store.IsPlaying.Publish false)
+                                                                playerStore.IsPlaying.Publish false)
 
-                                                    onended (fun _ -> store.IsPlaying.Publish false)
-                                                    onpause (fun _ -> store.IsPlaying.Publish false)
+                                                    onended (fun _ -> playerStore.IsPlaying.Publish false)
+                                                    onpause (fun _ -> playerStore.IsPlaying.Publish false)
                                                 }
                                             }
                                     }

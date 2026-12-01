@@ -17,7 +17,14 @@ module StationsListTests =
         let store = storeManager :> IShareStore
         store.Stations.Publish state
         let localizer = MockServices.createMockStringLocalizer resources
-        let result = context.RenderNode(RadioBrowser.StationsList.stationsList (store, localizer.Object))
+        let result =
+            context.RenderNode(
+                RadioBrowser.StationsList.stationsList(
+                    StationBrowseStore(store),
+                    PlayerStore(store),
+                    localizer.Object
+                )
+            )
         context, provider, storeManager, result
 
     [<Fact>]

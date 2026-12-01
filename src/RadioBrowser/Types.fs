@@ -34,44 +34,40 @@ type Country =
     { Name: string
       Code: string }
 
-type IShareStore with
-    member store.IsMenuOpen = store.CreateCVal(nameof store.IsMenuOpen, true)
-    member store.Theme = store.CreateCVal(nameof store.Theme, Light)
-    member store.AccentColor = store.CreateCVal(nameof store.AccentColor, "#036ac4")
-    member store.CultureName = store.CreateCVal(nameof store.CultureName, "en-US")
+type StationBrowseStore(store: IShareStore) =
+    member _.Stations = store.CreateCVal("Stations", Loaded(Enumerable.Empty<Station>()))
+    member _.IsLoadingNextPage = store.CreateCVal("IsLoadingNextPage", false)
+    member _.Countries = store.CreateCVal("Countries", Loaded(Array.Empty<CountriesProvider.Country>()))
+    member _.Tags = store.CreateCVal("Tags", Loaded(Array.Empty<NameAndCountProvider.NameAndCount>()))
+    member _.SearchMode = store.CreateCVal("SearchMode", ByVotes)
 
-    member store.Stations =
-        store.CreateCVal(nameof store.Stations, Loaded(Enumerable.Empty<Station>()))
+type PlayerStore(store: IShareStore) =
+    member _.SelectedStation = store.CreateCVal("SelectedStation", NotSelected)
+    member _.SelectedStationIsFavorite = store.CreateCVal("SelectedStationIsFavorite", false)
+    member _.Volume = store.CreateCVal("Volume", 0.5)
+    member _.IsPlaying = store.CreateCVal("IsPlaying", false)
+    member _.Title = store.CreateCVal<string option>("Title", None)
+    member _.GetTitleDelay = store.CreateCVal("GetTitleDelay", 5000)
 
-    member store.SelectedStation =
-        store.CreateCVal(nameof store.SelectedStation, NotSelected)
+type ShellStore(store: IShareStore) =
+    member _.IsMenuOpen = store.CreateCVal("IsMenuOpen", true)
+    member _.Theme = store.CreateCVal("Theme", Light)
+    member _.AccentColor = store.CreateCVal("AccentColor", "#036ac4")
+    member _.CultureName = store.CreateCVal("CultureName", "en-US")
+    member _.HeaderTitle = store.CreateCVal("HeaderTitle", "")
+    member _.HeaderIcon = store.CreateCVal<Icon>("HeaderIcon", Icons.Regular.Size24.Home())
 
-    member store.SelectedStationIsFavorite =
-        store.CreateCVal(nameof store.SelectedStationIsFavorite, false)
+type HistoryStore(store: IShareStore) =
+    member _.History = store.CreateCVal("History", ([]: HistoryRecord list))
+    member _.HistoryTruncateCount = store.CreateCVal("HistoryTruncateCount", 100)
 
-    member store.Countries =
-        store.CreateCVal(nameof store.Countries, Loaded(Array.Empty<CountriesProvider.Country>()))
+type BrowsePageStore(browse: StationBrowseStore, shell: ShellStore) =
+    member _.Browse = browse
+    member _.Shell = shell
 
-    member store.Tags =
-        store.CreateCVal(nameof store.Tags, Loaded(Array.Empty<NameAndCountProvider.NameAndCount>()))
-
-    member store.Volume = store.CreateCVal(nameof store.Volume, 0.5)
-
-    member store.SearchMode = store.CreateCVal(nameof store.SearchMode, ByVotes)
-
-    member store.HeaderTitle = store.CreateCVal(nameof store.HeaderTitle, "")
-
-    member store.HeaderIcon =
-        store.CreateCVal<Icon>(nameof store.HeaderIcon, Icons.Regular.Size24.Home())
-
-    member store.IsPlaying = store.CreateCVal(nameof store.IsPlaying, false)
-    member store.Title = store.CreateCVal<string option>(nameof store.Title, None)
-    member store.GetTitleDelay = store.CreateCVal(nameof store.GetTitleDelay, 5000)
-
-    member store.History = store.CreateCVal<HistoryRecord list>(nameof store.History, [])
-
-    member store.HistoryTruncateCount =
-        store.CreateCVal(nameof store.HistoryTruncateCount, 100)
+type AppComponentStore(shell: ShellStore, player: PlayerStore) =
+    member _.Shell = shell
+    member _.Player = player
 
 type GitHub() =
     inherit

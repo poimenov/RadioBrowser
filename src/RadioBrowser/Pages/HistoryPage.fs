@@ -2,6 +2,7 @@
 module RadioBrowser.HistoryPage
 
 open System
+open System.Threading
 open System.Globalization
 open System.IO
 open System.Linq
@@ -99,13 +100,22 @@ let openHistoryAsync
     )
 
 let historyPage =
-    html.inject (fun (store: IShareStore, services: IServices) ->
+    html.inject
+        (fun
+            (browseStore: StationBrowseStore,
+             shellStore: ShellStore,
+             historyStore: HistoryStore,
+             services: IServices,
+             hook: IComponentHook) ->
+        let lifetime = new CancellationTokenSource()
+        hook.AddDispose lifetime
+
         adapt {
-            store.HeaderTitle.Publish services.Localizer["History"]
-            store.HeaderIcon.Publish(Icons.Regular.Size24.History())
-            store.SearchMode.Publish History
-            let! history, setHistory = store.History.WithSetter()
-            let! _cultureName = store.CultureName
+            shellStore.HeaderTitle.Publish services.Localizer["History"]
+            shellStore.HeaderIcon.Publish(Icons.Regular.Size24.History())
+            browseStore.SearchMode.Publish History
+            let! history, setHistory = historyStore.History.WithSetter()
+            let! _cultureName = shellStore.CultureName
 
             if history.Length = 0 then
                 div {
@@ -204,7 +214,8 @@ let historyPage =
                                     services.LinkOpeningService,
                                     services.StationsService.Settings
                                 )
-                                |> Async.StartAsTask
+                                |> fun work ->
+                                    Async.StartAsTask(work, cancellationToken = lifetime.Token)
 
                             match result with
                             | Error msg -> services.NotificationService.ShowErrorToastAsync msg |> ignore

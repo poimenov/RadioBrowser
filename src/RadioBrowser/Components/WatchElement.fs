@@ -3,21 +3,13 @@ module RadioBrowser.WatchElement
 
 open System.Collections.Generic
 open System.Linq
+open System
+open System.Threading
+open System.Threading.Tasks
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open Microsoft.JSInterop
 open Fun.Blazor
-
-let publishStationsResult
-    (store: IShareStore, stationsResult: Result<Station array, string>, stations: IEnumerable<Station>)
-    =
-    match stationsResult with
-    | Error m -> store.Stations.Publish(Failed(stations, m))
-    | Ok newStations ->
-        if newStations.Length > 0 then
-            store.Stations.Publish(Loaded(stations.Concat newStations))
-        else
-            store.Stations.Publish(EndOfList stations)
 
 let loadingState (localizer: IStringLocalizer<SharedResources>) =
     div {
@@ -28,30 +20,7 @@ let loadingState (localizer: IStringLocalizer<SharedResources>) =
         FluentSpinner''
     }
 
-let getParameters (offset: int, settings: AppSettings) =
-    GetStationParameters(offset, settings.LimitCount, settings.HideBroken)
-
-let isStationNameSearchEnabled (value: string) =
-    let trimmed = value.Trim()
-    trimmed.Length > 2 && trimmed.Length < 36
-
-type AppCallbacks(store: IShareStore, stationsService: IStationsService, window: Photino.NET.PhotinoWindow) =
-    let nextLoad (stations: IEnumerable<Station>) =
-        async {
-            let parameters = getParameters (stations.Count(), stationsService.Settings)
-
-            store.Stations.Publish(Loading stations)
-
-            let! stationsResult =
-                match store.SearchMode.Value with
-                | ByVotes -> stationsService.GetStationsByVotes parameters
-                | ByClicks -> stationsService.GetStationsByClicks parameters
-                | Favorites name -> stationsService.GetFavoriteStations(name, parameters)
-                | Search ssp -> stationsService.SearchStations(ssp, parameters)
-                | _ -> async { return Ok(Enumerable.Empty<Station>().ToArray()) }
-
-            publishStationsResult (store, stationsResult, stations)
-        }
+type AppCallbacks(store: ShellStore, loader: StationListLoader, window: Photino.NET.PhotinoWindow, lifetime: CancellationToken) =
 
     [<JSInvokable>]
     member _.OnWindowResize(width: int, height: int) =
@@ -68,39 +37,54 @@ type AppCallbacks(store: IShareStore, stationsService: IStationsService, window:
     [<JSInvokable>]
     member _.OnElementVisible() =
         task {
-            match store.Stations.Value with
-            | Loading _ -> ()
-            | EndOfList _ -> ()
-            | Loaded stations -> nextLoad stations |> Async.Start
-            | Failed(stations, m) -> nextLoad stations |> Async.Start
+            try
+                do! loader.LoadNextPageAsync lifetime
+            with :? OperationCanceledException ->
+                ()
         }
+
+type CallbackResources
+    (
+        jsRuntime: IJSRuntime,
+        elementId: string,
+        callback: DotNetObjectReference<AppCallbacks>,
+        lifetime: CancellationTokenSource
+    ) =
+    interface IDisposable with
+        member _.Dispose() =
+            lifetime.Cancel()
+            jsRuntime.InvokeVoidAsync("clearCallbacks", elementId) |> ignore
+            callback.Dispose()
+            lifetime.Dispose()
 
 let watchElementVisibleComponent =
     html.inject
         (fun
-            (store: IShareStore,
+            (store: StationListComponentStore,
              jsRuntime: IJSRuntime,
              hook: IComponentHook,
-             stationsService: IStationsService,
              window: Photino.NET.PhotinoWindow) ->
-            let elementId = "watched-div"
+            let elementId = $"watched-div-{Guid.NewGuid():N}"
+            let lifetime = new CancellationTokenSource()
+            let shellStore = store.Shell
+            let browseStore = store.Browse
 
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
-                    let callback = AppCallbacks(store, stationsService, window)
+                    let callback = AppCallbacks(shellStore, store.Loader, window, lifetime.Token)
                     let dotNetRef = DotNetObjectReference.Create callback
-                    jsRuntime.InvokeVoidAsync("setCallbacks", elementId, dotNetRef) |> ignore
+                    hook.AddDispose(new CallbackResources(jsRuntime, elementId, dotNetRef, lifetime))
+                    do! jsRuntime.InvokeVoidAsync("setCallbacks", elementId, dotNetRef)
                 })
 
             div {
                 style' "margin:auto;width:50px;"
 
                 adapt {
-                    let! stationsState = store.Stations
+                    let! isLoading = browseStore.IsLoadingNextPage
 
-                    match stationsState with
-                    | Loading _ -> FluentSpinner'' { style' "margin-top:5px;margin-bottom:5px;" }
-                    | _ -> ()
+                    if isLoading then
+                        FluentSpinner'' { style' "margin-top:5px;margin-bottom:5px;" }
                 }
 
                 div { id elementId }

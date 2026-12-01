@@ -7,7 +7,8 @@ open FsUnit.Xunit
 open Fun.Blazor
 open RadioBrowser
 open RadioBrowser.Interfaces
-open RadioBrowser.App
+open RadioBrowser.AppLifecycle
+open RadioBrowser.Tests
 
 module AppTitleTests =
 
@@ -40,8 +41,19 @@ module AppTitleTests =
             member _.GetHistory() = Ok []
             member _.Add record = addRecord record }
 
+    let private updateTitle store metadata history =
+        PlaybackMetadataTracker(
+            PlayerStore(store),
+            HistoryStore(store),
+            metadata,
+            history,
+            TestFixtures.createMockLogger<PlaybackMetadataTracker> ()
+        )
+            .UpdateOnceAsync(Threading.CancellationToken.None)
+        |> Async.RunSynchronously
+
     [<Fact>]
-    let ``getTitleOnce clears title when there is no selected station`` () =
+    let ``UpdateOnceAsync clears title when there is no selected station`` () =
         let services, manager = createStore ()
 
         use services = services
@@ -55,13 +67,13 @@ module AppTitleTests =
                 metadataCalls <- metadataCalls + 1
                 async.Return(Ok(Some "unused")))
 
-        getTitleOnce(store, metadata, historyDataAccess ignore) |> Async.RunSynchronously
+        updateTitle store metadata (historyDataAccess ignore)
 
         store.Title.Value |> should equal None
         metadataCalls |> should equal 0
 
     [<Fact>]
-    let ``getTitleOnce publishes title and adds a new history record while playing`` () =
+    let ``UpdateOnceAsync publishes title and adds a new history record while playing`` () =
         let services, manager = createStore ()
 
         use services = services
@@ -80,7 +92,7 @@ module AppTitleTests =
 
         let history = historyDataAccess (fun record -> addedRecord <- Some record)
 
-        getTitleOnce(store, metadata, history) |> Async.RunSynchronously
+        updateTitle store metadata history
 
         requestedUrl |> should equal (Some station.UrlResolved)
         store.Title.Value |> should equal (Some "Artist - Track")
@@ -94,7 +106,7 @@ module AppTitleTests =
         | _ -> failwith "Expected the new title to be saved once"
 
     [<Fact>]
-    let ``getTitleOnce does not duplicate the current history record`` () =
+    let ``UpdateOnceAsync does not duplicate the current history record`` () =
         let services, manager = createStore ()
 
         use services = services
@@ -113,15 +125,14 @@ module AppTitleTests =
         let mutable addCount = 0
         let metadata = metadataService (fun _ -> async.Return(Ok(Some "Same Track")))
 
-        getTitleOnce(store, metadata, historyDataAccess (fun _ -> addCount <- addCount + 1))
-        |> Async.RunSynchronously
+        updateTitle store metadata (historyDataAccess (fun _ -> addCount <- addCount + 1))
 
         addCount |> should equal 0
         store.History.Value |> should equal [ existing ]
         store.Title.Value |> should equal (Some "Same Track")
 
     [<Fact>]
-    let ``getTitleOnce clears title when metadata retrieval fails`` () =
+    let ``UpdateOnceAsync clears title when metadata retrieval fails`` () =
         let services, manager = createStore ()
 
         use services = services
@@ -133,6 +144,6 @@ module AppTitleTests =
 
         let metadata = metadataService (fun _ -> async.Return(Error(Exception "metadata failed")))
 
-        getTitleOnce(store, metadata, historyDataAccess ignore) |> Async.RunSynchronously
+        updateTitle store metadata (historyDataAccess ignore)
 
         store.Title.Value |> should equal None

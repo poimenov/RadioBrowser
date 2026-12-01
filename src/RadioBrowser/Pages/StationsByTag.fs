@@ -2,13 +2,14 @@
 module RadioBrowser.StationsByTag
 
 open System
+open System.Threading
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
 let searchStationsByTag
-    (store: IShareStore, stationsService: IStationsService, name: string option, tag: string, countryCode: string option)
+    (store: StationBrowseStore, stationsService: IStationsService, name: string option, tag: string, countryCode: string option)
     =
     async {
         store.Stations.Publish(Loading emptyStations)
@@ -21,18 +22,24 @@ let searchStationsByTag
 let stationsByTag (tag: string) =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
+             playerStore: PlayerStore,
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let store = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
                     store.Stations.Publish(Loading emptyStations)
-                    store.HeaderIcon.Publish(Icons.Regular.Size24.Tag())
-                    store.HeaderTitle.Publish $"""{localizer["StationsByTag"]}: {tag}"""
+                    shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Tag())
+                    shellStore.HeaderTitle.Publish $"""{localizer["StationsByTag"]}: {tag}"""
                     let! stationsResult =
                         searchStationsByTag(store, stationsService, None, tag, None)
-                        |> Async.StartAsTask
+                        |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                         |> Async.AwaitTask
 
                     publishStationsResult (store, stationsResult, emptyStations)
@@ -77,7 +84,7 @@ let stationsByTag (tag: string) =
                                 searchStationsByTag(store, stationsService, Some searchString, tag, getCountryCode country)
                             else
                                 searchStationsByTag(store, stationsService, None, tag, getCountryCode country)
-                            |> Async.StartAsTask
+                            |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                             |> Async.AwaitTask
 
                         publishStationsResult (store, stationsResult, emptyStations)
@@ -104,7 +111,7 @@ let stationsByTag (tag: string) =
                                         searchStationsByTag(store, stationsService, Some s, tag, getCountryCode selectedCountryCode)
                                     else
                                         searchStationsByTag(store, stationsService, None, tag, getCountryCode selectedCountryCode)
-                                    |> Async.StartAsTask
+                                    |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                                     |> Async.AwaitTask
 
                                 publishStationsResult (store, stationsResult, emptyStations)
@@ -182,5 +189,5 @@ let stationsByTag (tag: string) =
                     }
                 }
 
-                stationsList (store, localizer)
+                stationsList (store, playerStore, localizer)
             })

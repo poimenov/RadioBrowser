@@ -39,7 +39,7 @@ module HomePageTests =
                     async.Return(Ok expected))
                 (fun () -> async.Return(Error "unused"))
 
-        loadCountries(store, lists) |> Async.RunSynchronously
+        loadCountries(StationBrowseStore(store), lists) |> Async.RunSynchronously
 
         calls |> should equal 1
 
@@ -60,7 +60,7 @@ module HomePageTests =
                 (fun () -> async.Return(Error "countries unavailable"))
                 (fun () -> async.Return(Error "unused"))
 
-        loadCountries(store, lists) |> Async.RunSynchronously
+        loadCountries(StationBrowseStore(store), lists) |> Async.RunSynchronously
 
         match store.Countries.Value with
         | Failed(countries, message) ->
@@ -86,7 +86,7 @@ module HomePageTests =
                     async.Return(Error "unexpected request"))
                 (fun () -> async.Return(Error "unused"))
 
-        loadCountries(store, lists) |> Async.RunSynchronously
+        loadCountries(StationBrowseStore(store), lists) |> Async.RunSynchronously
 
         calls |> should equal 0
         store.Countries.Value |> should equal (Loaded country)
@@ -108,7 +108,7 @@ module HomePageTests =
                     calls <- calls + 1
                     async.Return(Ok expected))
 
-        loadTasks(store, lists) |> Async.RunSynchronously
+        loadTasks(StationBrowseStore(store), lists) |> Async.RunSynchronously
 
         calls |> should equal 1
 

@@ -6,6 +6,7 @@
   <ItemGroup>
     <Compile Include="Extensions\FunBlazorTestExtensions.fs" />
     <Compile Include="Helpers\TestData.fs" />
+    <Compile Include="Fixtures\TestShareStoreExtensions.fs" />
     <Compile Include="Fixtures\TestFixtures.fs" />
     <Compile Include="Fixtures\MockServices.fs" />
     <Compile Include="Unit\AppSettingsTests.fs" />
@@ -28,6 +29,7 @@
     <Compile Include="Unit\Services\MetadataServiceHttpTests.fs" />
     <Compile Include="Unit\Services\PluginServiceTests.fs" />
     <Compile Include="Unit\Services\SongDownloaderPluginTests.fs" />
+    <Compile Include="Unit\Services\StationListLoaderTests.fs" />
     <Compile Include="Unit\Services\StationsServiceTests.fs" />
     <Compile Include="Unit\Services\MetadataServiceTests.fs" />
   </ItemGroup>

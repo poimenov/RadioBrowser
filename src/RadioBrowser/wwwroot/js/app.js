@@ -1,4 +1,4 @@
-let resizeTimeout; 
+const radioBrowserCallbacks = new Map();
 
 function readRadioBrowserSetting(key, fallback) {
     try {
@@ -89,28 +89,56 @@ document.addEventListener("toggle", () => requestAnimationFrame(positionSettings
 window.addEventListener("resize", () => requestAnimationFrame(positionSettingsSubmenus));
 
 window.setCallbacks = (elementId, dotNetRef) => {
-    const observer = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                dotNetRef.invokeMethodAsync('OnElementVisible');
-            }
-        });
+    window.clearCallbacks(elementId);
+    let isLoading = false;
+    const callbacks = { observer: undefined, resizeHandler: undefined, resizeTimeout: undefined };
+    const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting) || isLoading) {
+            return;
+        }
+
+        isLoading = true;
+        dotNetRef.invokeMethodAsync('OnElementVisible')
+            .catch(error => {
+                if (radioBrowserCallbacks.get(elementId) === callbacks) {
+                    console.error("Unable to load the next station page.", error);
+                }
+            })
+            .finally(() => {
+                isLoading = false;
+            });
     });
+    callbacks.observer = observer;
 
     const target = document.getElementById(elementId);
+    const resizeHandler = () => {
+        clearTimeout(callbacks.resizeTimeout);
+        callbacks.resizeTimeout = setTimeout(() => {
+            dotNetRef.invokeMethodAsync('OnWindowResize', window.innerWidth, window.innerHeight);
+        }, 500);
+    };
+
+    callbacks.resizeHandler = resizeHandler;
+    radioBrowserCallbacks.set(elementId, callbacks);
+
     if (target) {
         observer.observe(target);
     }
 
-    
-    window.addEventListener("resize", () => {
-        clearTimeout(resizeTimeout); 
-        resizeTimeout = setTimeout(() => {
-            dotNetRef.invokeMethodAsync('OnWindowResize', window.innerWidth, window.innerHeight);
-        }, 500);
-    });        
+    window.addEventListener("resize", resizeHandler);
 };
 
+window.clearCallbacks = (elementId) => {
+    const callbacks = radioBrowserCallbacks.get(elementId);
+    if (!callbacks) {
+        return;
+    }
+
+    callbacks.observer.disconnect();
+    window.removeEventListener("resize", callbacks.resizeHandler);
+    clearTimeout(callbacks.resizeTimeout);
+    radioBrowserCallbacks.delete(elementId);
+};
 
 function playAudio(isPlaying, src, volume) {
     var player = document.getElementById("player");

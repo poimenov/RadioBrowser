@@ -9,11 +9,11 @@ open FSharp.Data.Adaptive
 open Fun.Blazor
 
 let player =
-    html.inject (fun (store: IShareStore, services: IServices) ->
+    html.inject (fun (store: PlayerStore, shellStore: ShellStore, services: IServices) ->
         adapt {
             let! selectedStation = store.SelectedStation
             let! isPlaying = store.IsPlaying
-            let! _cultureName = store.CultureName
+            let! _cultureName = shellStore.CultureName
             let! visiblePopover, setVisiblePopover = cval(false).WithSetter()
             let! volume, setVolume = cval(store.Volume.Value).WithSetter()
             let! selectedStationIsFavorite = store.SelectedStationIsFavorite

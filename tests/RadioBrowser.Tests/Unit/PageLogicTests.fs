@@ -8,6 +8,7 @@ open FsUnit.Xunit
 open Fun.Blazor
 open RadioBrowser
 open RadioBrowser.Interfaces
+open RadioBrowser.StationListLoader
 open RadioBrowser.Tests
 open RadioBrowser.ByVotesPage
 open RadioBrowser.FavoritesPage
@@ -69,7 +70,7 @@ module PageLogicTests =
         (value: string)
         (expected: bool)
         =
-        RadioBrowser.WatchElement.isStationNameSearchEnabled value |> should equal expected
+        RadioBrowser.StationListLoader.isStationNameSearchEnabled value |> should equal expected
 
     [<Fact>]
     let ``searchStationsByCountry sets search mode and passes country and tag filters`` () =
@@ -78,6 +79,7 @@ module PageLogicTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
         let settings = AppSettings()
         settings.LimitCount <- 17
         let mutable captured = None
@@ -92,7 +94,7 @@ module PageLogicTests =
                 (fun _ -> async.Return(Error "unused"))
 
         match
-            RadioBrowser.StationsByCountry.searchStationsByCountry(store, service, Some "Jazz", "US", Some "rock")
+            RadioBrowser.StationsByCountry.searchStationsByCountry(browseStore, service, Some "Jazz", "US", Some "rock")
             |> Async.RunSynchronously
         with
         | Error message -> message |> should equal "country search failed"
@@ -125,6 +127,7 @@ module PageLogicTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
         let settings = AppSettings()
         let mutable captured = None
 
@@ -137,7 +140,7 @@ module PageLogicTests =
                 (fun _ _ -> async.Return(Error "unused"))
                 (fun _ -> async.Return(Error "unused"))
 
-        RadioBrowser.StationsByTag.searchStationsByTag(store, service, None, "jazz", Some "CA")
+        RadioBrowser.StationsByTag.searchStationsByTag(browseStore, service, None, "jazz", Some "CA")
         |> Async.RunSynchronously
         |> ignore
 
@@ -155,6 +158,8 @@ module PageLogicTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
+        let shellStore = ShellStore(store)
         let settings = AppSettings()
         let mutable requested = false
 
@@ -169,7 +174,7 @@ module PageLogicTests =
 
         let localizer = MockServices.createMockStringLocalizer (Map.ofList [ "StationsByVotes", "Top votes" ])
 
-        loadByVotes(store, service, localizer.Object) |> Async.RunSynchronously
+        loadByVotes(browseStore, shellStore, service, localizer.Object) |> Async.RunSynchronously
 
         requested |> should be True
         store.HeaderTitle.Value |> should equal "Top votes"
@@ -186,6 +191,7 @@ module PageLogicTests =
         use services = services
         use manager = manager
         let store = manager :> IShareStore
+        let browseStore = StationBrowseStore(store)
         let settings = AppSettings()
         settings.LimitCount <- 30
         let mutable captured = None
@@ -199,7 +205,7 @@ module PageLogicTests =
                     async.Return(Error "favorites failed"))
                 (fun _ -> async.Return(Error "unused"))
 
-        loadFavoriteStations(store, service, Some "jazz") |> Async.RunSynchronously
+        loadFavoriteStations(browseStore, service, Some "jazz") |> Async.RunSynchronously
 
         captured |> should equal (Some(Some "jazz", 0, 30))
         store.SearchMode.Value |> should equal (Favorites(Some "jazz"))

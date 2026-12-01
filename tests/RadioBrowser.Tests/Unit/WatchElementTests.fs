@@ -9,6 +9,7 @@ open Fun.Blazor
 open RadioBrowser
 open RadioBrowser.Interfaces
 open RadioBrowser.WatchElement
+open RadioBrowser.StationListLoader
 
 module WatchElementTests =
 
@@ -42,7 +43,7 @@ module WatchElementTests =
         let existing = [| createStation "Existing" |]
         let added = [| createStation "Added" |]
 
-        publishStationsResult(store, Ok added, existing :> seq<Station>)
+        publishStationsResult(StationBrowseStore(store), Ok added, existing :> seq<Station>)
 
         match store.Stations.Value with
         | Loaded stations -> stations |> Seq.map (fun station -> station.Name) |> Seq.toArray |> should equal [| "Existing"; "Added" |]
@@ -56,7 +57,7 @@ module WatchElementTests =
         let store = manager :> IShareStore
 
         let existing = [| createStation "Existing" |]
-        publishStationsResult(store, Ok [||], existing :> seq<Station>)
+        publishStationsResult(StationBrowseStore(store), Ok [||], existing :> seq<Station>)
 
         match store.Stations.Value with
         | EndOfList stations ->
@@ -72,7 +73,7 @@ module WatchElementTests =
         let store = manager :> IShareStore
 
         let existing = [| createStation "Existing" |]
-        publishStationsResult(store, Error "network error", existing :> seq<Station>)
+        publishStationsResult(StationBrowseStore(store), Error "network error", existing :> seq<Station>)
 
         match store.Stations.Value with
         | Failed(stations, message) ->

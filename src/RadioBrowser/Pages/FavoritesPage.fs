@@ -2,12 +2,13 @@
 module RadioBrowser.FavoritesPage
 
 open System
+open System.Threading
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
 open Fun.Blazor
 
-let loadFavoriteStations (store: IShareStore, stationsService: IStationsService, name: string option) =
+let loadFavoriteStations (store: StationBrowseStore, stationsService: IStationsService, name: string option) =
     async {
         store.Stations.Publish(Loading emptyStations)
         store.SearchMode.Publish(Favorites name)
@@ -19,15 +20,25 @@ let loadFavoriteStations (store: IShareStore, stationsService: IStationsService,
 let favoriteStations =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
+             playerStore: PlayerStore,
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let store = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
-                    store.HeaderTitle.Publish localizer["Favorites"]
-                    store.HeaderIcon.Publish(Icons.Regular.Size24.Heart())
-                    do! loadFavoriteStations(store, stationsService, None) |> Async.StartAsTask
+                    shellStore.HeaderTitle.Publish localizer["Favorites"]
+                    shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Heart())
+                    do!
+                        Async.StartAsTask(
+                            loadFavoriteStations(store, stationsService, None),
+                            cancellationToken = lifetime.Token
+                        )
                 })
 
             adapt {
@@ -55,10 +66,14 @@ let favoriteStations =
                                     else
                                         Some s
 
-                                do! loadFavoriteStations(store, stationsService, name) |> Async.StartAsTask
+                                do!
+                                    Async.StartAsTask(
+                                        loadFavoriteStations(store, stationsService, name),
+                                        cancellationToken = lifetime.Token
+                                    )
                             })
                     }
                 }
 
-                stationsList (store, localizer)
+                stationsList (store, playerStore, localizer)
             })

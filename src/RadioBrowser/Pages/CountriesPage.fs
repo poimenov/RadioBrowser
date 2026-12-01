@@ -2,6 +2,7 @@
 module RadioBrowser.CountriesPage
 
 open System
+open System.Threading
 open Microsoft.AspNetCore.Components
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
@@ -23,19 +24,25 @@ let filterCountries (searchString: string) (countries: CountriesProvider.Country
 let countriesPage =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
              listsService: IListsService,
              navigation: NavigationManager,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let store = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
-                    store.HeaderTitle.Publish localizer["Countries"]
-                    store.HeaderIcon.Publish(Icons.Regular.Size24.Flag())
+                    shellStore.HeaderTitle.Publish localizer["Countries"]
+                    shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Flag())
 
                     do!
                         Async.Parallel [ loadCountries (store, listsService); loadTasks (store, listsService) ]
                         |> Async.Ignore
+                        |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                 })
 
             fragment {

@@ -2,6 +2,7 @@
 module RadioBrowser.TagsPage
 
 open System
+open System.Threading
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
 open FSharp.Data.Adaptive
@@ -47,18 +48,24 @@ let colorToRGBString (r, g, b) = $"rgb({r},{g},{b})"
 let tagsPage =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
              listsService: IListsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let store = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
                 task {
-                    store.HeaderTitle.Publish localizer["Tags"]
-                    store.HeaderIcon.Publish(Icons.Regular.Size24.Tag())
+                    shellStore.HeaderTitle.Publish localizer["Tags"]
+                    shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Tag())
 
                     do!
                         Async.Parallel [ loadCountries (store, listsService); loadTasks (store, listsService) ]
                         |> Async.Ignore
+                        |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                 })
 
             fragment {

@@ -3,30 +3,39 @@ module RadioBrowser.ByClicksPage
 
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components
+open System.Threading
 open System.Threading.Tasks
 open Fun.Blazor
 
-let loadByClicks (store: IShareStore, stationsService: IStationsService, localizer: IStringLocalizer<SharedResources>) =
+let loadByClicks
+    (browseStore: StationBrowseStore, shellStore: ShellStore, stationsService: IStationsService, localizer: IStringLocalizer<SharedResources>)
+    =
     async {
-        store.HeaderTitle.Publish localizer["StationsByClicks"]
-        store.HeaderIcon.Publish(Icons.Regular.Size24.CursorClick())
-        store.SearchMode.Publish ByClicks
-        store.Stations.Publish(Loading emptyStations)
+        shellStore.HeaderTitle.Publish localizer["StationsByClicks"]
+        shellStore.HeaderIcon.Publish(Icons.Regular.Size24.CursorClick())
+        browseStore.SearchMode.Publish ByClicks
+        browseStore.Stations.Publish(Loading emptyStations)
         let parameters = getParameters (0, stationsService.Settings)
         let! stationsResult = stationsService.GetStationsByClicks parameters
-        publishStationsResult (store, stationsResult, emptyStations)
+        publishStationsResult (browseStore, stationsResult, emptyStations)
     }
 
 let byClicksPage =
     html.inject
         (fun
-            (store: IShareStore,
+            (pageStore: BrowsePageStore,
+             playerStore: PlayerStore,
              stationsService: IStationsService,
              localizer: IStringLocalizer<SharedResources>,
              hook: IComponentHook) ->
+            let browseStore = pageStore.Browse
+            let shellStore = pageStore.Shell
+            let lifetime = new CancellationTokenSource()
+            hook.AddDispose lifetime
+
             hook.AddFirstAfterRenderTask(fun _ ->
-                loadByClicks(store, stationsService, localizer)
-                |> Async.StartAsTask
+                loadByClicks(browseStore, shellStore, stationsService, localizer)
+                |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                 :> Task)
 
-            stationsList (store, localizer))
+            stationsList (browseStore, playerStore, localizer))

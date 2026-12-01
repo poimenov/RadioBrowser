@@ -44,7 +44,7 @@ type DownloadPanel() =
     member val Options: IOptions<AppSettings> = Unchecked.defaultof<_> with get, set
 
     [<Inject>]
-    member val Store: IShareStore = Unchecked.defaultof<_> with get, set
+    member val Store: ShellStore = Unchecked.defaultof<_> with get, set
 
     [<CascadingParameter>]
     member val DialogInstance = Unchecked.defaultof<IDialogInstance> with get, set
