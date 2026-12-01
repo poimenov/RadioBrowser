@@ -10,7 +10,7 @@ using RadioBrowser.PluginContract;
 [Export(typeof(ISongDownloaderPlugin))]
 public class SongDownloaderPlugin : ISongDownloaderPlugin
 {
-    private const string BASE_URL = "https://m.z3.fm";
+    private const string BaseUrl = "https://m.z3.fm";
 
     [ImportingConstructor]
     public SongDownloaderPlugin()
@@ -27,7 +27,7 @@ public class SongDownloaderPlugin : ISongDownloaderPlugin
                 "HttpClientFactory was not injected. Make sure the plugin is loaded via MEF.");
 
         var client = HttpClientFactory.CreateClient("Z3FmPlugin");
-        client.BaseAddress = new Uri(BASE_URL);
+        client.BaseAddress = new Uri(BaseUrl);
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         client.DefaultRequestHeaders.Add("x-requested-with", "XMLHttpRequest");
         return client;

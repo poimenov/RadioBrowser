@@ -54,10 +54,7 @@ let stationsByTag (tag: string) =
                     if code.HasValue then Some code.Value.Code else None
 
                 let getCountry (item: CountriesProvider.Country) =
-                    let mutable retVal = new Country()
-                    retVal.Name <- item.Name
-                    retVal.Code <- item.Iso31661
-                    Nullable retVal
+                    Nullable<Country> { Name = item.Name; Code = item.Iso31661 }
 
                 let filteredCountries =
                     match countriesState with

@@ -9,7 +9,7 @@ open Fun.Blazor
 open RadioBrowser
 open RadioBrowser.Interfaces
 open RadioBrowser.Tests
-open RadioBrowser.ByCliksPage
+open RadioBrowser.ByClicksPage
 
 module ByClicksPageTests =
 

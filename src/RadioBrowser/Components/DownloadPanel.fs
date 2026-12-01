@@ -58,7 +58,7 @@ type DownloadPanel() =
     member val IsDownloading = cval false with get, set
     member val SelectedTrack = cval Unchecked.defaultof<Track> with get, set
 
-    member this.PerfomSearch(search: string) =
+    member this.PerformSearch(search: string) =
         task {
             this.IsLoading.Publish true |> ignore
             this.SelectedTrack.Publish Unchecked.defaultof<Track> |> ignore
@@ -118,7 +118,7 @@ type DownloadPanel() =
         }
 
     override this.OnInitializedAsync() : Tasks.Task =
-        this.PerfomSearch this.Content.Data.Search |> ignore
+        this.PerformSearch this.Content.Data.Search |> ignore
         base.OnInitializedAsync()
 
     override this.Render() : NodeRenderFragment =
@@ -144,7 +144,7 @@ type DownloadPanel() =
                         onkeyup (fun args ->
                             task {
                                 if args.Key = "Enter" then
-                                    this.PerfomSearch this.Content.Data.Search |> ignore
+                                    this.PerformSearch this.Content.Data.Search |> ignore
                             })
 
                         style' "flex-grow: 1;"
@@ -152,7 +152,7 @@ type DownloadPanel() =
 
                     FluentButton'' {
                         Appearance ButtonAppearance.Primary
-                        OnClick(fun _ -> this.PerfomSearch this.Content.Data.Search)
+                        OnClick(fun _ -> this.PerformSearch this.Content.Data.Search)
 
                         this.Localizer["Search"]
                     }

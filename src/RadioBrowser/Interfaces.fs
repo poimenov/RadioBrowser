@@ -70,7 +70,7 @@ type SearchStationParameters
     member _.NameExact = nameExact
     member _.CountryCode = countryCode
     member _.Tag = tag
-    member _.tagExact = tagExact
+    member _.TagExact = tagExact
 
 [<CLIMutable>]
 type Station =

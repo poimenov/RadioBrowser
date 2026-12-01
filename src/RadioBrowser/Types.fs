@@ -31,8 +31,8 @@ type AppTheme =
 
 [<Struct>]
 type Country =
-    val mutable Name: string
-    val mutable Code: string
+    { Name: string
+      Code: string }
 
 type IShareStore with
     member store.IsMenuOpen = store.CreateCVal(nameof store.IsMenuOpen, true)
@@ -73,7 +73,7 @@ type IShareStore with
     member store.HistoryTruncateCount =
         store.CreateCVal(nameof store.HistoryTruncateCount, 100)
 
-type Github() =
+type GitHub() =
     inherit
         Icon(
             "GitHub",

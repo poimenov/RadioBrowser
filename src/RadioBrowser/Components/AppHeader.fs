@@ -154,7 +154,7 @@ let appHeader =
 
                                 FluentIcon'' {
                                     slot' "start"
-                                    Value(Github())
+                                    Value(GitHub())
                                 }
 
                                 localizer["GitHub"]

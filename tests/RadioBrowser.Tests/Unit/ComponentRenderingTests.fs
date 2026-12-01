@@ -15,7 +15,7 @@ open RadioBrowser.Interfaces
 open RadioBrowser.Tests
 open RadioBrowser.Tests.Extensions
 open Fun.Blazor
-open RadioBrowser.ByCliksPage
+open RadioBrowser.ByClicksPage
 open RadioBrowser.ByVotesPage
 open RadioBrowser.FavoritesPage
 open RadioBrowser.CountriesPage

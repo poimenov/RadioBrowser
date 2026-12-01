@@ -1,5 +1,5 @@
 [<AutoOpen>]
-module RadioBrowser.ByCliksPage
+module RadioBrowser.ByClicksPage
 
 open Microsoft.Extensions.Localization
 open Microsoft.FluentUI.AspNetCore.Components

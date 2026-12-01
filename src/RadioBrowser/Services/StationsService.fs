@@ -20,8 +20,8 @@ type StationsService(handler: IHttpHandler, dataAccess: IFavoritesDataAccess, op
               "countrycode", searchParameters.CountryCode.Value
           if searchParameters.Tag.IsSome then
               "tag", searchParameters.Tag.Value
-          if searchParameters.tagExact.IsSome then
-              "tagExact", string searchParameters.tagExact.Value
+          if searchParameters.TagExact.IsSome then
+              "tagExact", string searchParameters.TagExact.Value
           if not (String.IsNullOrWhiteSpace options.Value.Codec) then
               "codec", options.Value.Codec
           if not (String.IsNullOrWhiteSpace options.Value.Language) then
