@@ -211,7 +211,7 @@ module StationsServiceTests =
         captured |> should equal (Some(Some "jazz", 2, 8, true))
 
     [<Fact>]
-    let ``Settings and favorites data access are exposed`` () =
+    let ``Settings are exposed`` () =
         let settings = AppSettings()
         let favorites = createFavoritesDataAccess (fun _ -> false) (fun _ _ -> Ok [||])
         let handler =
@@ -223,4 +223,3 @@ module StationsServiceTests =
             :> IStationsService
 
         service.Settings |> should equal settings
-        service.FavoritesDataAccess |> should be (sameAs favorites)

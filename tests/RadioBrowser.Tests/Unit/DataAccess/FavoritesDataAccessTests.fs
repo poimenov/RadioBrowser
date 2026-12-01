@@ -61,7 +61,9 @@ module FavoritesDataAccessTests =
             let station = createStation firstId "Jazz Radio" 12
 
             access.Add station
-            station.IsFavorite |> should be True
+            match access.GetFavorites(None, GetStationParameters(0, 10, true)) with
+            | Ok favorites -> favorites |> Array.exists (fun item -> item.Id = firstId && item.IsFavorite) |> should be True
+            | Error message -> failwith message
             access.Add(createStation firstId "Duplicate" 100)
             access.Add(createStation secondId "Rock Radio" 24)
 
@@ -104,9 +106,6 @@ module FavoritesDataAccessTests =
             let updated = createStation existingId "After" 50
             let unknown = createStation (Guid.NewGuid()) "Not saved" 99
             (access.Update [| updated; unknown |]).GetAwaiter().GetResult()
-
-            updated.IsFavorite |> should be True
-            unknown.IsFavorite |> should be False
 
             match access.GetFavorites(None, GetStationParameters(0, 10, true)) with
             | Error message -> failwith message

@@ -40,6 +40,7 @@ type Services
     (
         notificationService: INotificationService,
         stationsService: IStationsService,
+        favoritesDataAccess: IFavoritesDataAccess,
         linkOpeningService: ILinkOpeningService,
         localizer: IStringLocalizer<SharedResources>,
         metadataService: IMetadataService,
@@ -51,7 +52,7 @@ type Services
         member _.NotificationService = notificationService
 
         member _.FavoritesDataAccess: IFavoritesDataAccess =
-            stationsService.FavoritesDataAccess
+            favoritesDataAccess
 
         member _.StationsService: IStationsService = stationsService
         member _.LinkOpeningService: ILinkOpeningService = linkOpeningService

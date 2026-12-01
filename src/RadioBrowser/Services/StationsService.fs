@@ -89,10 +89,14 @@ type StationsService(handler: IHttpHandler, dataAccess: IFavoritesDataAccess, op
                 return getStations jsonString
             }
 
-        member _.FavoritesDataAccess: IFavoritesDataAccess = dataAccess
-
         member _.ClickStation(uuid: Guid) =
-            handler.GetJsonStringAsync($"url/{uuid}", []) |> Async.Ignore |> Async.Start
+            async {
+                let! result = handler.GetJsonStringAsync($"url/{uuid}", [])
+                return result |> Result.map ignore
+            }
 
         member _.VoteStation(uuid: Guid) =
-            handler.GetJsonStringAsync($"vote/{uuid}", []) |> Async.Ignore |> Async.Start
+            async {
+                let! result = handler.GetJsonStringAsync($"vote/{uuid}", [])
+                return result |> Result.map ignore
+            }

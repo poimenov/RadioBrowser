@@ -8,6 +8,7 @@ open FsUnit.Xunit
 open Microsoft.Extensions.DependencyInjection
 open Microsoft.Extensions.Localization
 open RadioBrowser.AppSettings
+open RadioBrowser.Domain
 open RadioBrowser.Interfaces
 open RadioBrowser.Services
 open RadioBrowser.Tests

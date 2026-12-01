@@ -10,6 +10,7 @@ open Microsoft.Extensions.Localization
 open Microsoft.Extensions.Logging
 open Microsoft.Extensions.Options
 open Microsoft.FluentUI.AspNetCore.Components
+open Microsoft.JSInterop
 open log4net.Config
 open Photino.Blazor
 open RadioBrowser
@@ -67,7 +68,19 @@ let main args =
     builder.Services.AddScoped<IHttpHandler, HttpHandler>() |> ignore
     builder.Services.AddScoped<IStationsService, StationsService>() |> ignore
     builder.Services.AddScoped<IListsService, ListsService>() |> ignore
-    builder.Services.AddScoped<IServices, Services>() |> ignore
+    builder.Services.AddScoped<IServices>(fun serviceProvider ->
+        Services(
+            serviceProvider.GetRequiredService<INotificationService>(),
+            serviceProvider.GetRequiredService<IStationsService>(),
+            serviceProvider.GetRequiredService<IFavoritesDataAccess>(),
+            serviceProvider.GetRequiredService<ILinkOpeningService>(),
+            serviceProvider.GetRequiredService<IStringLocalizer<SharedResources>>(),
+            serviceProvider.GetRequiredService<IMetadataService>(),
+            serviceProvider.GetRequiredService<IJSRuntime>(),
+            serviceProvider.GetRequiredService<IHistoryDataAccess>(),
+            serviceProvider.GetRequiredService<IDialogService>()
+        ) :> IServices)
+    |> ignore
 
     builder.Services.AddHttpClient(
         radioBrowserHttpClientName,

@@ -18,27 +18,16 @@ module PageLogicTests =
         let services = ServiceCollection().BuildServiceProvider()
         services, new StoreManager(services)
 
-    let private createFavoritesDataAccess () =
-        { new IFavoritesDataAccess with
-            member _.GetFavorites(_, _) = Ok [||]
-            member _.Exists _ = false
-            member _.Add _ = ()
-            member _.Update _ = Task.FromResult()
-            member _.Remove _ = ()
-            member _.IsFavorites _ = Map.empty
-            member _.FavoritesCount() = 0 }
-
     let private createStationsService settings search favorites votes =
         { new IStationsService with
             member _.GetStationsByClicks _ = async.Return(Error "unused")
             member _.GetStationsByVotes parameters = votes parameters
             member _.GetFavoriteStations(name, parameters) = favorites name parameters
             member _.GetStations _ = async.Return(Error "unused")
-            member _.ClickStation _ = ()
-            member _.VoteStation _ = ()
+            member _.ClickStation _ = async.Return(Ok ())
+            member _.VoteStation _ = async.Return(Ok ())
             member _.SearchStations(searchParameters, parameters) = search searchParameters parameters
-            member _.Settings = settings
-            member _.FavoritesDataAccess = createFavoritesDataAccess () }
+            member _.Settings = settings }
 
     [<Fact>]
     let ``filterCountries searches case-insensitively, removes duplicate names, and sorts by count`` () =

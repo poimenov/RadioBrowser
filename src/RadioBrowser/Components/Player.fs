@@ -118,12 +118,13 @@ let player =
                             task {
                                 if services.FavoritesDataAccess.Exists station.Id then
                                     services.FavoritesDataAccess.Remove station.Id
-                                    station.IsFavorite <- false
+                                    store.SelectedStationIsFavorite.Publish false
                                 else
-                                    services.FavoritesDataAccess.Add station
-                                    services.StationsService.VoteStation station.Id
-
-                                store.SelectedStationIsFavorite.Publish station.IsFavorite
+                                    services.FavoritesDataAccess.Add { station with IsFavorite = true }
+                                    store.SelectedStationIsFavorite.Publish true
+                                    let voteTask = services.StationsService.VoteStation station.Id |> Async.StartAsTask
+                                    let! voteResult = voteTask
+                                    ignore voteResult
                             })
 
                         FluentIcon'' {
@@ -155,10 +156,12 @@ let player =
 
                         OnClick(fun _ ->
                             task {
-                                if not isPlaying then
-                                    services.StationsService.ClickStation station.Id
-
                                 store.IsPlaying.Publish(not isPlaying)
+
+                                if not isPlaying then
+                                    let clickTask = services.StationsService.ClickStation station.Id |> Async.StartAsTask
+                                    let! clickResult = clickTask
+                                    ignore clickResult
                             })
 
                         FluentIcon'' {

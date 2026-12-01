@@ -78,11 +78,10 @@ module ComponentRenderingTests =
                 member _.GetStationsByVotes _ = async.Return(Error "test API error")
                 member _.GetFavoriteStations(_, _) = async.Return(Error "test API error")
                 member _.GetStations _ = async.Return(Error "test API error")
-                member _.ClickStation _ = ()
-                member _.VoteStation _ = ()
+                member _.ClickStation _ = async.Return(Ok ())
+                member _.VoteStation _ = async.Return(Ok ())
                 member _.SearchStations(_, _) = async.Return(Error "test API error")
-                member _.Settings = settings
-                member _.FavoritesDataAccess = favorites }
+                member _.Settings = settings }
 
         context.Services.AddSingleton<IStationsService>(stationsService) |> ignore
 
@@ -177,7 +176,6 @@ module ComponentRenderingTests =
                 member _.Exists _ = false
                 member _.Add addedStation =
                     favoriteAdded <- addedStation.Id = stationId
-                    addedStation.IsFavorite <- true
                 member _.Update _ = Task.FromResult()
                 member _.Remove _ = ()
                 member _.IsFavorites _ = Map.empty
@@ -189,11 +187,12 @@ module ComponentRenderingTests =
                 member _.GetStationsByVotes _ = async.Return(Error "unused")
                 member _.GetFavoriteStations(_, _) = async.Return(Error "unused")
                 member _.GetStations _ = async.Return(Error "unused")
-                member _.ClickStation id = clickedStation <- Some id
-                member _.VoteStation _ = ()
+                member _.ClickStation id =
+                    clickedStation <- Some id
+                    async.Return(Ok ())
+                member _.VoteStation _ = async.Return(Ok ())
                 member _.SearchStations(_, _) = async.Return(Error "unused")
-                member _.Settings = settings
-                member _.FavoritesDataAccess = favorites }
+                member _.Settings = settings }
 
         let linkOpeningService =
             { new ILinkOpeningService with
@@ -231,7 +230,6 @@ module ComponentRenderingTests =
 
         favoriteButton.Click()
         Assert.True favoriteAdded
-        Assert.True station.IsFavorite
         Assert.True store.SelectedStationIsFavorite.Value
 
     [<Fact>]

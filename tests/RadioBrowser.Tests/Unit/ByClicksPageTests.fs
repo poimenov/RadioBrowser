@@ -44,18 +44,15 @@ module ByClicksPageTests =
           IsFavorite = false }
 
     let private createService settings getClicks =
-        let favorites = createFavoritesDataAccess ()
-
         { new IStationsService with
             member _.GetStationsByClicks parameters = getClicks parameters
             member _.GetStationsByVotes _ = async.Return(Error "unused")
             member _.GetFavoriteStations(_, _) = async.Return(Error "unused")
             member _.GetStations _ = async.Return(Error "unused")
-            member _.ClickStation _ = ()
-            member _.VoteStation _ = ()
+            member _.ClickStation _ = async.Return(Ok ())
+            member _.VoteStation _ = async.Return(Ok ())
             member _.SearchStations(_, _) = async.Return(Error "unused")
-            member _.Settings = settings
-            member _.FavoritesDataAccess = favorites }
+            member _.Settings = settings }
 
     [<Fact>]
     let ``loadByClicks sets page state and publishes returned stations`` () =

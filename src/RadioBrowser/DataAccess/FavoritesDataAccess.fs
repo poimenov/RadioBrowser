@@ -25,8 +25,7 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>, connectionString:
             let favorites = getFavorites db
 
             if not (favorites.Exists(fun x -> x.Id = station.Id)) then
-                station.IsFavorite <- true
-                favorites.Insert station |> ignore
+                favorites.Insert { station with IsFavorite = true } |> ignore
 
         member _.Update(stations: Station array) : Task<unit> =
             async {
@@ -36,9 +35,9 @@ type FavoritesDataAccess(logger: ILogger<FavoritesDataAccess>, connectionString:
                 stations
                 |> Array.iter (fun station ->
                     if favorites.Exists(fun x -> x.Id = station.Id) then
-                        station.IsFavorite <- true
+                        let favorite = { station with IsFavorite = true }
 
-                        if not (favorites.Update station) then
+                        if not (favorites.Update favorite) then
                             logger.LogError(
                                 "Failed to update station {0} with id {1} in favorites.",
                                 station.Name,
