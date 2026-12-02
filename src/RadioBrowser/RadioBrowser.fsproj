@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Configuration/AppSettings.fs" />
+    <Compile Include="Host/WindowSettingsPersistence.fs" />
     <Compile Include="Domain/Domain.fs" />
     <Compile Include="Application/Abstractions/Interfaces.fs" />
     <Compile Include="Application/Features/Browse/BrowseState.fs" />

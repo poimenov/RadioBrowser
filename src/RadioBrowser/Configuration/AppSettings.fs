@@ -6,11 +6,13 @@ open System.Globalization
 open System.IO
 open System.Text.Json
 open System.Text.Json.Serialization
+open System.Threading
 open Microsoft.FluentUI.AspNetCore.Components
 
 type public AppSettings() =
     static let mutable activeCulture = CultureInfo.GetCultureInfo("en-US")
     let mutable getTitleTimeout = 5000
+    let saveSemaphore = new SemaphoreSlim(1, 1)
 
     static member ApplicationName = "RadioBrowser"
     static member FavIconFileName = "favicon.ico"
@@ -83,10 +85,17 @@ type public AppSettings() =
         CultureInfo.CurrentCulture <- culture
         CultureInfo.CurrentUICulture <- culture
 
-    member this.Save() =
-        let filePath =
-            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppSettings.AppConfigFileName)
+    member this.SaveAsync() =
+        task {
+            do! saveSemaphore.WaitAsync()
 
-        let options = JsonSerializerOptions(WriteIndented = true)
-        let jsonString = JsonSerializer.Serialize(this, options)
-        File.WriteAllText(filePath, jsonString)
+            try
+                let filePath =
+                    Path.Combine(AppDomain.CurrentDomain.BaseDirectory, AppSettings.AppConfigFileName)
+
+                let options = JsonSerializerOptions(WriteIndented = true)
+                let jsonString = JsonSerializer.Serialize(this, options)
+                do! File.WriteAllTextAsync(filePath, jsonString)
+            finally
+                saveSemaphore.Release() |> ignore
+        }

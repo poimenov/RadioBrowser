@@ -15,6 +15,7 @@ open Fun.Blazor
 open log4net.Config
 open Photino.Blazor
 open RadioBrowser
+open RadioBrowser.Host
 
 [<STAThread>]
 [<EntryPoint>]
@@ -137,14 +138,17 @@ let main args =
 
     let settings = application.Services.GetRequiredService<IOptions<AppSettings>>()
     settings.Value.ApplyCulture()
+    let windowSettingsPersistence =
+        WindowSettingsPersistence(
+            settings.Value,
+            application.Services.GetRequiredService<ILogger<WindowSettingsPersistence>>()
+        )
 
     // customize window
     application.MainWindow
         .RegisterSizeChangedHandler(
             EventHandler<Drawing.Size>(fun _ args ->
-                settings.Value.WindowWidth <- args.Width
-                settings.Value.WindowHeight <- args.Height
-                lock settings.Value (fun () -> settings.Value.Save()))
+                windowSettingsPersistence.OnSizeChanged(args.Width, args.Height))
         )
         .SetSize(settings.Value.WindowWidth, settings.Value.WindowHeight)
         .SetIconFile(Path.Combine(AppSettings.WwwRootFolderName, AppSettings.FavIconFileName))
@@ -163,4 +167,5 @@ let main args =
                 .LogError("Non-exception thrown: {0}", e.ExceptionObject))
 
     application.Run()
+    windowSettingsPersistence.Flush()
     0

@@ -131,7 +131,7 @@ let appHeader =
                                                         if isChecked.GetValueOrDefault() then
                                                             options.Value.CultureName <- culture
                                                             options.Value.ApplyCulture()
-                                                            lock options.Value (fun () -> options.Value.Save())
+                                                            do! options.Value.SaveAsync()
                                                             store.CultureName.Publish culture
                                                     })
 
