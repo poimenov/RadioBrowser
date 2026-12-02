@@ -143,12 +143,20 @@ let main args =
             application.Services.GetRequiredService<ILogger<WindowSettingsPersistence>>()
         )
 
+    let minWindowWidth = 800
+    let minWindowHeight = 600
+
     // customize window
     application.MainWindow
         .RegisterSizeChangedHandler(
             EventHandler<Drawing.Size>(fun _ args -> windowSettingsPersistence.OnSizeChanged(args.Width, args.Height))
         )
-        .SetSize(settings.Value.WindowWidth, settings.Value.WindowHeight)
+        .SetMinWidth(minWindowWidth)
+        .SetMinHeight(minWindowHeight)
+        .SetSize(
+            max settings.Value.WindowWidth minWindowWidth,
+            max settings.Value.WindowHeight minWindowHeight
+        )
         .SetIconFile(Path.Combine(AppSettings.WwwRootFolderName, AppSettings.FavIconFileName))
         .SetTitle
         AppSettings.ApplicationName
