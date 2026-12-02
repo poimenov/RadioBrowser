@@ -57,6 +57,15 @@
     <data name="AddToFavorites" xml:space="preserve">
         <value>Add/Delete To Favorites</value>
     </data> 
+    <data name="VoteForStation" xml:space="preserve">
+        <value>Vote for station</value>
+    </data>
+    <data name="StationAlreadyVoted" xml:space="preserve">
+        <value>Already voted for this station</value>
+    </data>
+    <data name="VoteFailed" xml:space="preserve">
+        <value>Unable to vote for station</value>
+    </data>
     <data name="Volume" xml:space="preserve">
         <value>Volume</value>
     </data> 

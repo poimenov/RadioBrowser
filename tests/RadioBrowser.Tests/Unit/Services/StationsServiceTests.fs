@@ -65,6 +65,40 @@ module StationsServiceTests =
         |> should equal (Some("stations/topvote/20", [ "offset", "0"; "hidebroken", "False" ]))
 
     [<Fact>]
+    let ``VoteStation returns the API rejection message`` () =
+        let stationId = Guid.NewGuid()
+        let mutable capturedRequest = None
+
+        let handler =
+            { new IHttpHandler with
+                member _.GetJsonStringAsync(url, parameters) =
+                    capturedRequest <- Some(url, parameters)
+                    async.Return(Ok """{"ok":false,"message":"you are voting for the same station too often"}""") }
+
+        let service = createService handler (createFavoritesDataAccess (fun _ -> false) (fun _ _ -> Ok [||]))
+
+        match service.VoteStation stationId |> Async.RunSynchronously with
+        | Error message -> message |> should equal "you are voting for the same station too often"
+        | Ok () -> failwith "Expected the API to reject the vote"
+
+        let url, parameters = capturedRequest.Value
+        url |> should equal $"vote/{stationId}"
+        parameters |> List.isEmpty |> should be True
+
+    [<Fact>]
+    let ``VoteStation succeeds only when the API confirms the vote`` () =
+        let handler =
+            { new IHttpHandler with
+                member _.GetJsonStringAsync(_, _) =
+                    async.Return(Ok """{"ok":true,"message":"voted for station successfully"}""") }
+
+        let service = createService handler (createFavoritesDataAccess (fun _ -> false) (fun _ _ -> Ok [||]))
+
+        match service.VoteStation(Guid.NewGuid()) |> Async.RunSynchronously with
+        | Ok () -> ()
+        | Error message -> failwithf "Expected the vote to succeed, got: %s" message
+
+    [<Fact>]
     let ``SearchStations includes supplied filters and configured codec and language`` () =
         let mutable capturedRequest = None
         let settings = AppSettings()

@@ -357,10 +357,53 @@ body {
     margin: 0 4px;
 }
 
+.player-details {
+    flex: 1 1 500px;
+    min-width: 0;
+    max-width: 500px;
+    overflow: hidden;
+}
+
+.player-info-row {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.player-station-name {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player-favorite-indicator {
+    flex-shrink: 0;
+    color:var(--colorBrandForeground1);
+}
+
+.player-vote-button {
+    flex: 0 0 16px;
+    min-width: 16px;
+    min-height: 16px;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+}
+
+.player-metadata-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .player-tags {
-    height:20px; 
+    height: 20px;
     overflow:hidden;
-    text-wrap:nowrap;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 #blazor-error-ui {

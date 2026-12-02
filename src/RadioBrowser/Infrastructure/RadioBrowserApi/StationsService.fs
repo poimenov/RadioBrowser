@@ -2,10 +2,44 @@
 module RadioBrowser.StationsService
 
 open System
+open System.Text.Json
 open Microsoft.Extensions.Options
 
 type StationsService(handler: IHttpHandler, dataAccess: IFavoritesDataAccess, options: IOptions<AppSettings>) =
     let stations = "stations"
+
+    let parseVoteResult (result: Result<string, string>) : Result<unit, string> =
+        match result with
+        | Error error -> Error error
+        | Ok json ->
+            try
+                use document = JsonDocument.Parse json
+                let response = document.RootElement
+                let mutable okElement = Unchecked.defaultof<JsonElement>
+
+                if response.ValueKind <> JsonValueKind.Object || not (response.TryGetProperty("ok", &okElement)) then
+                    Error "Invalid vote response: missing 'ok' status."
+                elif okElement.ValueKind = JsonValueKind.True then
+                    Ok()
+                elif okElement.ValueKind = JsonValueKind.False then
+                    let mutable messageElement = Unchecked.defaultof<JsonElement>
+
+                    if
+                        response.TryGetProperty("message", &messageElement)
+                        && messageElement.ValueKind = JsonValueKind.String
+                    then
+                        let message = messageElement.GetString()
+
+                        if String.IsNullOrWhiteSpace message then
+                            Error "The API rejected the vote."
+                        else
+                            Error message
+                    else
+                        Error "The API rejected the vote."
+                else
+                    Error "Invalid vote response: 'ok' status must be a boolean."
+            with :? JsonException as error ->
+                Error $"Invalid vote response: {error.Message}"
 
     let getQuery (parameters: GetStationParameters) =
         [ "offset", string parameters.Offset
@@ -98,5 +132,5 @@ type StationsService(handler: IHttpHandler, dataAccess: IFavoritesDataAccess, op
         member _.VoteStation(uuid: Guid) =
             async {
                 let! result = handler.GetJsonStringAsync($"vote/{uuid}", [])
-                return result |> Result.map ignore
+                return parseVoteResult result
             }

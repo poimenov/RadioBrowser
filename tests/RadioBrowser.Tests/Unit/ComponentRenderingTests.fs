@@ -52,6 +52,9 @@ module ComponentRenderingTests =
                   "AccentColor", "Accent color"
                   "SwitchTheme", "Switch theme"
                   "AddToFavorites", "Add to favorites"
+                  "VoteForStation", "Vote for station"
+                  "StationAlreadyVoted", "Already voted"
+                  "VoteFailed", "Vote failed"
                   "PlayPause", "Play/Pause" ])
 
     let private configureInjectedServices (context: BunitContext) =
@@ -142,7 +145,7 @@ module ComponentRenderingTests =
         Assert.Contains("navigation-pane collapsed", result.Markup)
 
     [<Fact>]
-    let ``player play and favorite buttons update station state`` () =
+    let ``player voting is separate from favorite and disables after success`` () =
         use context = TestFixtures.createBunitContext ()
         let store = TestFixtures.addShareStore context
         let localizer = createLocalizer ()
@@ -169,6 +172,7 @@ module ComponentRenderingTests =
         let settings = AppSettings()
         let mutable clickedStation = None
         let mutable favoriteAdded = false
+        let mutable votedStation = None
 
         let favorites =
             { new IFavoritesDataAccess with
@@ -190,7 +194,9 @@ module ComponentRenderingTests =
                 member _.ClickStation id =
                     clickedStation <- Some id
                     async.Return(Ok ())
-                member _.VoteStation _ = async.Return(Ok ())
+                member _.VoteStation id =
+                    votedStation <- Some id
+                    async.Return(Ok ())
                 member _.SearchStations(_, _) = async.Return(Error "unused")
                 member _.Settings = settings }
 
@@ -231,6 +237,18 @@ module ComponentRenderingTests =
         favoriteButton.ClickAsync().GetAwaiter().GetResult()
         Assert.True favoriteAdded
         Assert.True store.SelectedStationIsFavorite.Value
+        Assert.Equal(None, votedStation)
+
+        let voteButton =
+            Bunit.RenderedComponentExtensions.Find<FunFragmentComponent>(
+                result,
+                "fluent-button.player-vote-button"
+            )
+
+        voteButton.ClickAsync().GetAwaiter().GetResult()
+        Assert.Equal(Some stationId, votedStation)
+        Assert.Equal("Already voted", voteButton.GetAttribute("title"))
+        Assert.True((PlayerStore(store).VotedStations.Value).Contains stationId)
 
     [<Fact>]
     let ``player renders the empty-selection state`` () =

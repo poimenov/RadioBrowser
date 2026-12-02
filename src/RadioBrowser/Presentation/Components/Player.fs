@@ -17,6 +17,8 @@ let player =
             let! visiblePopover, setVisiblePopover = cval(false).WithSetter()
             let! volume, setVolume = cval(store.Volume.Value).WithSetter()
             let! selectedStationIsFavorite = store.SelectedStationIsFavorite
+            let! votedStations = store.VotedStations
+            let! votingStations = store.VotingStations
             let volumePercent = (volume * 100.0).ToString("0.##", CultureInfo.InvariantCulture)
 
             match selectedStation with
@@ -26,21 +28,30 @@ let player =
                     services.Localizer["NoStationSelected"]
                 }
             | Selected station ->
+                let voteTitle =
+                    if votedStations.Contains station.Id then
+                        services.Localizer["StationAlreadyVoted"]
+                    else
+                        services.Localizer["VoteForStation"]
+
                 FluentStack'' {
                     Orientation Orientation.Horizontal
                     VerticalAlignment VerticalAlignment.Center
                     HorizontalGap "12"
+                    Wrap false
 
                     stationIcon station.Favicon
 
                     FluentStack'' {
+                        class' "player-details"
                         Orientation Orientation.Vertical
                         VerticalGap "4"
-                        style' "max-width: 500px;overflow: hidden;"
 
                         FluentStack'' {
+                            class' "player-info-row"
                             Orientation Orientation.Horizontal
                             VerticalAlignment VerticalAlignment.Center
+                            Wrap false
 
                             if not (String.IsNullOrEmpty station.CountryCode) then
                                 a {
@@ -57,7 +68,7 @@ let player =
 
                             if not (String.IsNullOrEmpty station.Homepage) then
                                 FluentLink'' {
-                                    class' "station-name"
+                                    class' "station-name player-station-name"
                                     title' station.Name
                                     Appearance LinkAppearance.Default
                                     OnClick(fun _ -> services.LinkOpeningService.OpenUrl station.Homepage)
@@ -66,18 +77,21 @@ let player =
                                 }
                             else
                                 span {
-                                    class' "station-name"
+                                    class' "station-name player-station-name"
                                     title' station.Name
                                     station.Name
                                 }
                         }
 
                         FluentStack'' {
+                            class' "player-info-row player-metadata"
                             Orientation Orientation.Horizontal
                             VerticalAlignment VerticalAlignment.Center
                             HorizontalGap "4"
+                            Wrap false
 
                             FluentIcon'' {
+                                class' "player-favorite-indicator"
                                 Value(
                                     if selectedStationIsFavorite then
                                         Icons.Filled.Size16.Heart() :> Icon
@@ -86,8 +100,66 @@ let player =
                                 )
                             }
 
-                            span { $"{station.Codec} {station.Bitrate} kbps " }
-                            span { station.Language }
+                            FluentButton'' {
+                                class' "player-vote-button"
+                                Appearance ButtonAppearance.Transparent
+                                Size ButtonSize.Small
+                                Title(string voteTitle)
+                                Disabled(votedStations.Contains station.Id || votingStations.Contains station.Id)
+
+                                OnClick(fun _ ->
+                                    task {
+                                        if
+                                            not (
+                                                store.VotedStations.Value.Contains station.Id
+                                                || store.VotingStations.Value.Contains station.Id
+                                            )
+                                        then
+                                            store.VotingStations.Publish(store.VotingStations.Value.Add station.Id)
+
+                                            try
+                                                let! result =
+                                                    services.StationsService.VoteStation station.Id
+                                                    |> Async.StartAsTask
+
+                                                match result with
+                                                | Ok() ->
+                                                    store.VotedStations.Publish(
+                                                        store.VotedStations.Value.Add station.Id
+                                                    )
+                                                | Error error ->
+                                                    let message =
+                                                        String.concat
+                                                            ": "
+                                                            [ string services.Localizer["VoteFailed"]; error ]
+
+                                                    services.NotificationService.ShowErrorToastAsync message |> ignore
+                                            finally
+                                                store.VotingStations.Publish(
+                                                    store.VotingStations.Value.Remove station.Id
+                                                )
+                                    })
+
+                                FluentIcon'' {
+                                    Value(
+                                        if votedStations.Contains station.Id then
+                                            Icons.Filled.Size16.ThumbLike() :> Icon
+                                        else
+                                            Icons.Regular.Size16.ThumbLike() :> Icon
+                                    )
+
+                                    style' "color:var(--colorBrandForeground1);"
+                                }
+                            }
+
+                            span {
+                                class' "player-metadata-text"
+                                $"{station.Codec} {station.Bitrate} kbps "
+                            }
+                            span {
+                                class' "player-metadata-text"
+                                station.Language
+                            }
                         }
 
                         div {
@@ -122,9 +194,6 @@ let player =
                                 else
                                     services.FavoritesDataAccess.Add { station with IsFavorite = true }
                                     store.SelectedStationIsFavorite.Publish true
-                                    let voteTask = services.StationsService.VoteStation station.Id |> Async.StartAsTask
-                                    let! voteResult = voteTask
-                                    ignore voteResult
                             })
 
                         FluentIcon'' {
@@ -134,6 +203,7 @@ let player =
                                 else
                                     Icons.Regular.Size48.Heart() :> Icon
                             )
+
                             style' "width:48px;height:48px;flex-shrink:0;color:var(--colorBrandForeground1);"
                         }
                     }
@@ -159,7 +229,9 @@ let player =
                                 store.IsPlaying.Publish(not isPlaying)
 
                                 if not isPlaying then
-                                    let clickTask = services.StationsService.ClickStation station.Id |> Async.StartAsTask
+                                    let clickTask =
+                                        services.StationsService.ClickStation station.Id |> Async.StartAsTask
+
                                     let! clickResult = clickTask
                                     ignore clickResult
                             })
@@ -171,6 +243,7 @@ let player =
                                 else
                                     Icons.Regular.Size48.PlayCircle() :> Icon
                             )
+
                             style' "width:48px;height:48px;flex-shrink:0;color:var(--colorBrandForeground1);"
                         }
                     }
@@ -198,7 +271,9 @@ let player =
                             oninput (fun args ->
                                 task {
                                     let rawValue = Convert.ToString(args.Value, CultureInfo.InvariantCulture)
-                                    let percent = Double.Parse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture)
+
+                                    let percent =
+                                        Double.Parse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture)
 
                                     if percent < 0.0 || percent > 100.0 then
                                         invalidArg "args" "Volume percentage must be between 0 and 100."

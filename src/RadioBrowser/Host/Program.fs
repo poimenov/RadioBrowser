@@ -66,10 +66,12 @@ let main args =
 
     builder.Services.AddSingleton<IApiHostResolver, SystemApiHostResolver>()
     |> ignore
+
     builder.Services.AddScoped<IApiUrlProvider, ApiUrlProvider>() |> ignore
     builder.Services.AddScoped<IHttpHandler, HttpHandler>() |> ignore
     builder.Services.AddScoped<IStationsService, StationsService>() |> ignore
     builder.Services.AddScoped<IListsService, ListsService>() |> ignore
+
     builder.Services.AddScoped<IServices>(fun serviceProvider ->
         Services(
             serviceProvider.GetRequiredService<INotificationService>(),
@@ -81,20 +83,25 @@ let main args =
             serviceProvider.GetRequiredService<IJSRuntime>(),
             serviceProvider.GetRequiredService<IHistoryDataAccess>(),
             serviceProvider.GetRequiredService<IDialogService>()
-        ) :> IServices)
+        )
+        :> IServices)
     |> ignore
 
     builder.Services.AddScoped<StationBrowseStore>(fun serviceProvider ->
-        StationBrowseStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+        StationBrowseStore(serviceProvider.GetRequiredService<IShareStore>()))
+    |> ignore
 
     builder.Services.AddScoped<PlayerStore>(fun serviceProvider ->
-        PlayerStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+        PlayerStore(serviceProvider.GetRequiredService<IShareStore>()))
+    |> ignore
 
     builder.Services.AddScoped<ShellStore>(fun serviceProvider ->
-        ShellStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+        ShellStore(serviceProvider.GetRequiredService<IShareStore>()))
+    |> ignore
 
     builder.Services.AddScoped<HistoryStore>(fun serviceProvider ->
-        HistoryStore(serviceProvider.GetRequiredService<IShareStore>())) |> ignore
+        HistoryStore(serviceProvider.GetRequiredService<IShareStore>()))
+    |> ignore
 
     builder.Services.AddScoped<StationListLoader>() |> ignore
     builder.Services.AddScoped<BrowsePageStore>() |> ignore
@@ -117,15 +124,6 @@ let main args =
     builder.Services.AddScoped<IHistoryDataAccess, HistoryDataAccess>() |> ignore
     builder.Services.AddSingleton<IPluginService, PluginService>() |> ignore
 
-    // builder.Services.AddSingleton<IPluginService, PluginService>(fun sp ->
-    //     let factory = sp.GetRequiredService<IHttpClientFactory>()
-    //     PluginService(factory) :> IPluginService
-    // ) |> ignore
-
-    // builder.Services.AddSingleton<ISongDownloaderPlugin>(fun sp ->
-    //     let pluginService = sp.GetRequiredService<IPluginService>()
-    //     pluginService.GetPluginByName("YouTube Music")) |> ignore
-
     let application = builder.Build()
     AppDomain.CurrentDomain.SetData("DataDirectory", AppSettings.AppDataPath)
     Environment.SetEnvironmentVariable(DATA_DIRECTORY, AppSettings.AppDataPath)
@@ -138,6 +136,7 @@ let main args =
 
     let settings = application.Services.GetRequiredService<IOptions<AppSettings>>()
     settings.Value.ApplyCulture()
+
     let windowSettingsPersistence =
         WindowSettingsPersistence(
             settings.Value,
@@ -147,8 +146,7 @@ let main args =
     // customize window
     application.MainWindow
         .RegisterSizeChangedHandler(
-            EventHandler<Drawing.Size>(fun _ args ->
-                windowSettingsPersistence.OnSizeChanged(args.Width, args.Height))
+            EventHandler<Drawing.Size>(fun _ args -> windowSettingsPersistence.OnSizeChanged(args.Width, args.Height))
         )
         .SetSize(settings.Value.WindowWidth, settings.Value.WindowHeight)
         .SetIconFile(Path.Combine(AppSettings.WwwRootFolderName, AppSettings.FavIconFileName))
