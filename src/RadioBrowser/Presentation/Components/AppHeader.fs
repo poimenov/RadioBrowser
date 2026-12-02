@@ -9,7 +9,7 @@ open Fun.Blazor
 
 let appHeader =
     html.inject
-        (fun         (store: ShellStore, services: IServices, themeService: IThemeService, options: IOptions<AppSettings>) ->
+        (fun (store: ShellStore, services: IServices, themeService: IThemeService, options: IOptions<AppSettings>) ->
             let los = services.LinkOpeningService
             let jsRuntime = services.JsRuntime
             let localizer = services.Localizer
@@ -27,7 +27,7 @@ let appHeader =
                     style' "width:100%;"
 
                     img {
-                        src AppSettings.FavIconFileName
+                        src AppSettings.LogoImageUrl
                         style { height "40px" }
                     }
 

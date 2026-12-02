@@ -7,11 +7,15 @@ open System.Threading
 open Fun.Blazor
 
 let loadByVotes
-    (browseStore: StationBrowseStore, shellStore: ShellStore, stationsService: IStationsService, localizer: IStringLocalizer<SharedResources>)
-    =
+    (
+        browseStore: StationBrowseStore,
+        shellStore: ShellStore,
+        stationsService: IStationsService,
+        localizer: IStringLocalizer<SharedResources>
+    ) =
     async {
         shellStore.HeaderTitle.Publish localizer["StationsByVotes"]
-        shellStore.HeaderIcon.Publish(Icons.Regular.Size24.Vote())
+        shellStore.HeaderIcon.Publish(Icons.Regular.Size24.ThumbLike())
         browseStore.Stations.Publish(Loading emptyStations)
         browseStore.SearchMode.Publish ByVotes
         let parameters = getParameters (0, stationsService.Settings)
@@ -33,7 +37,7 @@ let byVotesPage =
             hook.AddDispose lifetime
 
             hook.AddFirstAfterRenderTask(fun _ ->
-                loadByVotes(browseStore, shellStore, stationsService, localizer)
+                loadByVotes (browseStore, shellStore, stationsService, localizer)
                 |> fun work -> Async.StartAsTask(work, cancellationToken = lifetime.Token)
                 :> System.Threading.Tasks.Task)
 

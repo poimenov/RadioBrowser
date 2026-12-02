@@ -16,6 +16,7 @@ type public AppSettings() =
 
     static member ApplicationName = "RadioBrowser"
     static member FavIconFileName = "favicon.ico"
+    static member LogoImageUrl = "images/logo.png"
     static member DataBaseFileName = $"{AppSettings.ApplicationName}.db"
     static member LogConfigFileName = "log4net.config"
     static member AppConfigFileName = "appsettings.json"
