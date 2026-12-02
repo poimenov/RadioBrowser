@@ -136,13 +136,10 @@ let historyPage =
                         thead {
                             tr {
                                 th {
-                                    style' "width: 166px;"
                                     gridHeader (Icons.Regular.Size20.Clock()) (string (services.Localizer["Time"]))
                                 }
 
                                 th {
-                                    style' "width: 200px;"
-
                                     gridHeader
                                         (Icons.Regular.Size20.Location())
                                         (string (services.Localizer["Station"]))

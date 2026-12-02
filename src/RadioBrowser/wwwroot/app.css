@@ -665,6 +665,7 @@ fluent-menu-item > fluent-menu {
 .data-table {
     width: 100%;
     border-collapse: collapse;
+    table-layout: fixed;
 }
 
 .data-table thead {
@@ -684,11 +685,21 @@ fluent-menu-item > fluent-menu {
     overflow: hidden;
 }
 
+.data-table th:first-child {
+    width: clamp(110px, 22%, 166px);
+}
+
+.data-table th:nth-child(2) {
+    width: clamp(110px, 28%, 200px);
+}
+
 .data-table td {
     border-bottom: 1px solid var(--colorNeutralBackground2);
     background-color: transparent;
     vertical-align: top;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .data-table tr:nth-child(even) {
@@ -696,14 +707,16 @@ fluent-menu-item > fluent-menu {
 }
 
 .data-table-cell-station-name {
-    width: 200px;
+    width: 100%;
+    box-sizing: border-box;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
 .data-table-cell-track-title {
-    width: calc(100dvw - 670px);
+    width: 100%;
+    box-sizing: border-box;
     white-space: nowrap; 
     overflow: hidden; 
     text-overflow: ellipsis;
