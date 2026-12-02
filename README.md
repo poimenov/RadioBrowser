@@ -6,7 +6,7 @@ A desktop internet radio player built with F# and .NET 10. Browse stations from 
 [![F#](https://img.shields.io/badge/F%23-10-378BBA?logo=fsharp)](https://fsharp.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-![RadioBrowser Player screenshot](./img/radioBrowser.Photino.jpg)
+![RadioBrowser Player screenshot](./img/screen.jpg)
 
 ## Features
 
