@@ -219,32 +219,34 @@ type DownloadPanel() =
 
             }
 
-            div {
-                class' "download-panel-actions"
-                FluentButton'' {
-                    Appearance ButtonAppearance.Primary
-
-                    disabled (
-                        this.SelectedTrack.Value = Unchecked.defaultof<Track>
-                        || this.IsDownloading.Value
-                    )
-
-                    OnClick(fun _ ->
-                        task { this.PerformDownload this.SelectedTrack.Value |> Async.AwaitTask |> ignore })
-
-                    this.Localizer["Download"]
-                }
-
-                FluentButton'' {
-                    Appearance ButtonAppearance.Default
-                    disabled this.IsDownloading.Value
-                    OnClick(fun _ -> task { this.DialogInstance.CancelAsync() |> Async.AwaitTask |> ignore })
-                    this.Localizer["Cancel"]
-                }
-            }
         }
 
         FluentDialogBody'' {
             class' "download-panel-dialog-body"
+            ActionTemplate(
+                div {
+                    class' "download-panel-actions"
+                    FluentButton'' {
+                        Appearance ButtonAppearance.Primary
+
+                        disabled (
+                            this.SelectedTrack.Value = Unchecked.defaultof<Track>
+                            || this.IsDownloading.Value
+                        )
+
+                        OnClick(fun _ ->
+                            task { this.PerformDownload this.SelectedTrack.Value |> Async.AwaitTask |> ignore })
+
+                        this.Localizer["Download"]
+                    }
+
+                    FluentButton'' {
+                        Appearance ButtonAppearance.Default
+                        disabled this.IsDownloading.Value
+                        OnClick(fun _ -> task { this.DialogInstance.CancelAsync() |> Async.AwaitTask |> ignore })
+                        this.Localizer["Cancel"]
+                    }
+                }
+            )
             body
         }
