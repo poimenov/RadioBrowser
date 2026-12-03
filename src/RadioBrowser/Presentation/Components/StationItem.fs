@@ -17,8 +17,10 @@ let stationIcon (iconUrl: string) =
     img {
         src imgSrc
         class' "favicon"
+        style' $"background: url('{defaultImageSrc}') center/cover no-repeat;"
         loadingExperimental true
-        onerror $"this.src = '{defaultImageSrc}';"
+        onload "this.style.background='';"
+        onerror $"this.onerror=null; this.src = '{defaultImageSrc}';this.style.background='';"
     }
 
 let stationItem (station: Station, isFavorite: bool) =
