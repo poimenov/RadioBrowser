@@ -47,7 +47,10 @@ module HistoryPageTests =
             )
 
             let result =
-                transformXmlAsync "<root><value>content</value></root>" xsltPath (Map.ofList [ "heading", "History" ])
+                transformXmlAsync
+                    "<root><value>content</value></root>"
+                    xsltPath
+                    (Map.empty.Add("heading", "History"))
                 |> Async.RunSynchronously
 
             match result with
@@ -96,7 +99,7 @@ module HistoryPageTests =
             let result =
                 openHistoryToAsync(
                     [ record ],
-                    [ "titleText", "Listening history" ],
+                    List.singleton ("titleText", "Listening history"),
                     linkService,
                     AppSettings(),
                     stylesheetPath,

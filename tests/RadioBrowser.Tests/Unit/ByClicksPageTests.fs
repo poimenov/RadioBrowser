@@ -74,7 +74,10 @@ module ByClicksPageTests =
                 requestedParameters <- Some(parameters.Offset, parameters.Limit, parameters.Hidebroken)
                 async.Return(Ok [| station |]))
 
-        let localizer = MockServices.createMockStringLocalizer (Map.ofList [ "StationsByClicks", "Most clicked" ])
+        let localizer =
+            MockServices.createMockStringLocalizer (
+                Map.empty.Add("StationsByClicks", "Most clicked")
+            )
 
         loadByClicks(browseStore, shellStore, service, localizer.Object) |> Async.RunSynchronously
 

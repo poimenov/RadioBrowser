@@ -30,7 +30,9 @@ module StationsListTests =
     [<Fact>]
     let ``stationsList renders localized empty state`` () =
         let context, provider, storeManager, result =
-            renderState (Loaded emptyStations) (Map.ofList [ "StationsNotFound", "No stations found" ])
+            renderState
+                (Loaded emptyStations)
+                (Map.empty.Add("StationsNotFound", "No stations found"))
 
         use context = context
         use provider = provider
@@ -44,7 +46,7 @@ module StationsListTests =
         let context, provider, storeManager, result =
             renderState
                 (Failed(emptyStations, "API unavailable"))
-                (Map.ofList [ "Fail", "Request failed" ])
+                (Map.empty.Add("Fail", "Request failed"))
 
         use context = context
         use provider = provider

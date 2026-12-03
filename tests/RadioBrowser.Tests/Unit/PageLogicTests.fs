@@ -172,7 +172,10 @@ module PageLogicTests =
                     requested <- true
                     async.Return(Ok [||]))
 
-        let localizer = MockServices.createMockStringLocalizer (Map.ofList [ "StationsByVotes", "Top votes" ])
+        let localizer =
+            MockServices.createMockStringLocalizer (
+                Map.empty.Add("StationsByVotes", "Top votes")
+            )
 
         loadByVotes(browseStore, shellStore, service, localizer.Object) |> Async.RunSynchronously
 

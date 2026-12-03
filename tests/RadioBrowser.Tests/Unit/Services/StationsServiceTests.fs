@@ -193,7 +193,8 @@ module StationsServiceTests =
             createService handler (createFavoritesDataAccess (fun id -> id = stationId) (fun _ _ -> Ok [||]))
 
         let result = service.GetStations [| stationId |] |> Async.RunSynchronously
-        capturedRequest |> should equal (Some("stations/byuuid", [ "uuids", string stationId ]))
+        capturedRequest
+        |> should equal (Some("stations/byuuid", List.singleton ("uuids", string stationId)))
 
         match result with
         | Error message -> failwith message

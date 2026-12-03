@@ -55,7 +55,7 @@ module AppTests =
         use context = TestFixtures.createBunitContext ()
 
         let mockStringLocalizer =
-            MockServices.createMockStringLocalizer ([ "IsLoading", "Loading..." ] |> Map.ofList)
+            MockServices.createMockStringLocalizer (Map.empty.Add("IsLoading", "Loading..."))
 
         // Act
         let fragment = RadioBrowser.WatchElement.loadingState mockStringLocalizer.Object
