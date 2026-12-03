@@ -15,12 +15,17 @@ open RadioBrowser.Services
 open RadioBrowser.Tests
 
 module AppTests =
+    [<Literal>]
+    let defaultImageSrc = "./images/radio.svg"
 
     [<Fact>]
     let ``localizer should use Russian resources for ru-RU culture`` () =
         let services = ServiceCollection()
         services.AddLogging() |> ignore
-        services.AddLocalization(fun options -> options.ResourcesPath <- "Resources") |> ignore
+
+        services.AddLocalization(fun options -> options.ResourcesPath <- "Resources")
+        |> ignore
+
         use serviceProvider = services.BuildServiceProvider()
 
         let localizer =
@@ -33,10 +38,7 @@ module AppTests =
             let mutable activeCulture = CultureInfo.GetCultureInfo("en-US")
 
             let cultureAwareLocalizer =
-                CultureAwareStringLocalizer<RadioBrowser.Interfaces.SharedResources>(
-                    localizer,
-                    fun () -> activeCulture
-                )
+                CultureAwareStringLocalizer<RadioBrowser.Interfaces.SharedResources>(localizer, fun () -> activeCulture)
                 :> IStringLocalizer<RadioBrowser.Interfaces.SharedResources>
 
             activeCulture <- CultureInfo.GetCultureInfo("ru-RU")
@@ -109,7 +111,7 @@ module AppTests =
 
         // Assert
         result.MarkupMatches
-            $"<img src=\"{testUrl}\" class=\"favicon\" loadingExperimental onerror=\"this.src = './images/radio.svg';\" />"
+            $"<img src=\"{testUrl}\" class=\"favicon\" style=\"background: url('{defaultImageSrc}') center/cover no-repeat;\" loadingExperimental=\"\" onload=\"this.style.background='';\" onerror=\"this.onerror=null; this.src = '{defaultImageSrc}';this.style.background='';\">"
 
     [<Theory>]
     [<InlineData(null)>]
@@ -125,7 +127,7 @@ module AppTests =
 
         // Assert
         result.MarkupMatches
-            $"<img src=\"./images/radio.svg\" class=\"favicon\" loadingExperimental onerror=\"this.src = './images/radio.svg';\" />"
+            $"<img src=\"{defaultImageSrc}\" class=\"favicon\" style=\"background: url('{defaultImageSrc}') center/cover no-repeat;\" loadingExperimental=\"\" onload=\"this.style.background='';\" onerror=\"this.onerror=null; this.src = '{defaultImageSrc}';this.style.background='';\">"
 
     [<Fact>]
     let ``stationItem renders station details and country flag`` () =
@@ -147,7 +149,9 @@ module AppTests =
               Votes = 10
               IsFavorite = false }
 
-        use result = context.RenderNode(RadioBrowser.StationItem.stationItem (station, true))
+        use result =
+            context.RenderNode(RadioBrowser.StationItem.stationItem (station, true))
+
         let markup = result.Markup
 
         Assert.Contains("Test Station", markup)
