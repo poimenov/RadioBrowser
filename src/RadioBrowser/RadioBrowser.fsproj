@@ -4,9 +4,14 @@
     <TargetFramework>net11.0</TargetFramework>
     <Version>1.0.8</Version>
     <NoDefaultLaunchSettingsFile>True</NoDefaultLaunchSettingsFile>
-    <PublishSingleFile>true</PublishSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+    <Tailcalls>false</Tailcalls>
     <ApplicationIcon>wwwroot/favicon.ico</ApplicationIcon>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>     
   <ItemGroup>
     <Compile Include="Configuration/AppSettings.fs" />
     <Compile Include="Host/WindowSettingsPersistence.fs" />
