@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <IsTestProject>true</IsTestProject>
-  </PropertyGroup>
+<PropertyGroup>
+  <TargetFramework>net11.0</TargetFramework>
+  <OutputType>Exe</OutputType>
+  <IsTestProject>true</IsTestProject>
+  <UseAppHost>true</UseAppHost>
+  <UseMicrosoftTestingPlatformRunner>true</UseMicrosoftTestingPlatformRunner>
+  <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
+</PropertyGroup>
   <ItemGroup>
     <Compile Include="Extensions\FunBlazorTestExtensions.fs" />
     <Compile Include="Helpers\TestData.fs" />
@@ -34,19 +38,14 @@
     <Compile Include="Unit\Services\MetadataServiceTests.fs" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1">
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-      <PrivateAssets>all</PrivateAssets>
-    </PackageReference>
+    <PackageReference Include="xunit.v3" Version="3.2.2" />
     <PackageReference Include="FsUnit.xUnit" Version="6.0.1" />
-    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.15" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
-    <PackageReference Include="bunit" Version="2.15.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="11.0.1" />
+    <PackageReference Include="bunit" Version="2.16.3" />
     <PackageReference Include="Moq" Version="4.21.0" />
-    <PackageReference Include="AngleSharp" Version="1.10.5" />
+    <PackageReference Include="AngleSharp" Version="1.11.4" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\RadioBrowser\RadioBrowser.fsproj" />

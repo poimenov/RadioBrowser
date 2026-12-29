@@ -1,9 +1,9 @@
 # RadioBrowser Player
 
-A desktop internet radio player built with F# and .NET 10. Browse stations from the [RadioBrowser](https://www.radio-browser.info/) directory, save favorites, and keep track of what you have listened to.
+A desktop internet radio player built with F# and .NET 11. Browse stations from the [RadioBrowser](https://www.radio-browser.info/) directory, save favorites, and keep track of what you have listened to.
 
-[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
-[![F#](https://img.shields.io/badge/F%23-10-378BBA?logo=fsharp)](https://fsharp.org/)
+[![.NET 11](https://img.shields.io/badge/.NET-11-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![F#](https://img.shields.io/badge/F%23-11-378BBA?logo=fsharp)](https://fsharp.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ![RadioBrowser Player screenshot](./img/screen.jpg)
@@ -25,7 +25,7 @@ Favorites and listening history are stored locally in a LiteDB database.
 Download the latest release from the [Releases](https://github.com/poimenov/RadioBrowser/releases) page, choose the archive for your platform, and extract it.
 
 - **Self-contained** archives include the .NET runtime.
-- **Framework-dependent** archives require the .NET 10 runtime to be installed.
+- **Framework-dependent** archives require the .NET 11 runtime to be installed.
 
 Keep the extracted files together when running the app; the release includes a `Plugins` folder used by the downloader.
 
@@ -35,7 +35,7 @@ Prebuilt release packages are currently produced for Windows x64 and Linux x64. 
 
 ### Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0)
 
 ### Commands
 
